@@ -16,7 +16,7 @@ Eine kleine, selbst gehostete Wunschwelt für Freunde und Familie. PHP 8.2+, HTM
 
 ## Änderungen der letzten 24 Stunden
 
-Die Startseite zeigt die gespeicherten Änderungen anderer Personen der letzten 24 Stunden einzeln und mit Uhrzeit (Europe/Berlin): neue Konten sowie hinzugefügte, geänderte und gelöschte Listen und Wünsche. Listen und vorhandene Wünsche sind direkt verlinkt. Bei Änderungen stehen die betroffenen Felder dabei; kurze Werte wie Titel, Preis und Menge werden mit vorherigem und neuem Wert angezeigt. Bei Beschreibungen, Produktlinks und Bildern wird nur das geänderte Feld genannt. Gelöschte Wünsche verweisen auf die verbleibende Liste; entfernte Listen erhalten keinen toten Link.
+Die über den Menüpunkt „Änderungen“ erreichbare Seite zeigt die gespeicherten Änderungen anderer Personen der letzten 24 Stunden einzeln und mit Uhrzeit (Europe/Berlin): neue Konten sowie hinzugefügte, geänderte und gelöschte Listen und Wünsche. Listen und vorhandene Wünsche sind direkt verlinkt. Bei Änderungen stehen die betroffenen Felder dabei; kurze Werte wie Titel, Preis und Menge werden mit vorherigem und neuem Wert angezeigt. Bei Beschreibungen, Produktlinks und Bildern wird nur das geänderte Feld genannt. Gelöschte Wünsche verweisen auf die verbleibende Liste; entfernte Listen erhalten keinen toten Link.
 
 Die Übersicht bleibt bei weiteren Seitenaufrufen, Abmeldungen und Gerätewechseln sichtbar, bis die Einträge aus dem 24-Stunden-Fenster fallen. Sie benötigt keinen ersten Besuch und verändert keine Benutzer- oder Besuchsdaten. Frühere activityCursor-Werte bleiben lesbar, werden aber nicht mehr verwendet. Eigene Änderungen, Reservierungen, Kaufpreise, Kaufmarkierungen, Kategorien, Anmeldungen und Rechteänderungen erscheinen nicht.
 

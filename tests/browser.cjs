@@ -789,6 +789,31 @@ fs.mkdirSync(artifacts, { recursive: true });
     );
     await audit(gift, "reservation-categories");
     await page.goto(base);
+    assert.equal(await page.locator(".recent-activity").count(), 0);
+    const navigation = page.getByRole("navigation", {
+      name: "Hauptnavigation",
+      exact: true,
+    });
+    assert.deepEqual(await navigation.getByRole("link").allTextContents(), [
+      "Alle Listen",
+      "Änderungen",
+      "Meine Reservierungen",
+    ]);
+    await navigation
+      .getByRole("link", { name: "Änderungen", exact: true })
+      .click();
+    assert.equal(
+      await navigation
+        .getByRole("link", { name: "Änderungen", exact: true })
+        .getAttribute("aria-current"),
+      "page",
+    );
+    await page
+      .getByRole("heading", {
+        name: "Änderungen der letzten 24 Stunden",
+        level: 1,
+      })
+      .waitFor();
     const activity = page.locator(".recent-activity");
     assert.match(await activity.innerText(), /Bea/);
     assert.match(await activity.innerText(), /Hat sich registriert/);
@@ -832,7 +857,9 @@ fs.mkdirSync(artifacts, { recursive: true });
     await page
       .locator("#reservation-" + beaWishId)
       .waitFor({ state: "visible" });
-    await page.goto(base);
+    await navigation
+      .getByRole("link", { name: "Änderungen", exact: true })
+      .click();
     assert.match(await activity.innerText(), /Preis: 15,00 € → 17,50 €/);
     const publicNoticeContext = await browser.newContext();
     const publicNoticePage = await publicNoticeContext.newPage();

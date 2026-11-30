@@ -73,9 +73,9 @@ if ($page==='list' && $state) {
     }
     if ($titleList===null) { $page='error';$error='Die Liste wurde nicht gefunden.';http_response_code(404); }
 }
-$pageTitle=$titleList!==null ? 'myWish - '.$titleList['name'].' von '.$titleList['ownerName'] : $siteName.' · Wünsche verbinden';
+$pageTitle=$titleList!==null ? 'myWish - '.$titleList['name'].' von '.$titleList['ownerName'] : ($page==='activity' ? $siteName.' · Änderungen der letzten 24 Stunden' : $siteName.' · Wünsche verbinden');
 $recentActivity=null;
-if ($state && $_SERVER['REQUEST_METHOD']==='GET' && $page==='home') {
+if ($state && $_SERVER['REQUEST_METHOD']==='GET' && $page==='activity') {
     try { $recentActivity=$app->recentActivity(); }
     catch (Throwable $ex) { [$status,$error]=safeError($ex);http_response_code($status);$page='error'; }
 }
@@ -83,7 +83,7 @@ $flash=$_SESSION['flash'] ?? ''; unset($_SESSION['flash']);
 ?>
 <!doctype html>
 <html lang="de">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#635bdb"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="<?= e($siteName) ?>"><title><?= e($pageTitle) ?></title><link rel="icon" href="<?= e($base) ?>/assets/favicon.svg" type="image/svg+xml"><link rel="manifest" href="<?= e($base) ?>/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="<?= e($base) ?>/assets/icons/apple-touch-icon.png"><link rel="stylesheet" href="<?= e($base) ?>/assets/css/app.css?v=activity-show-more"><script src="<?= e($base) ?>/assets/js/app.js?v=reservation-notice" defer></script><script src="<?= e($base) ?>/assets/js/install.js" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#635bdb"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="<?= e($siteName) ?>"><title><?= e($pageTitle) ?></title><link rel="icon" href="<?= e($base) ?>/assets/favicon.svg" type="image/svg+xml"><link rel="manifest" href="<?= e($base) ?>/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="<?= e($base) ?>/assets/icons/apple-touch-icon.png"><link rel="stylesheet" href="<?= e($base) ?>/assets/css/app.css?v=activity-menu"><script src="<?= e($base) ?>/assets/js/app.js?v=reservation-notice" defer></script><script src="<?= e($base) ?>/assets/js/install.js" defer></script></head>
 <body>
 <a class="skip" href="#main">Zum Inhalt</a>
 <?php if ($settings): ?>
@@ -92,7 +92,7 @@ $flash=$_SESSION['flash'] ?? ''; unset($_SESSION['flash']);
 </aside>
 <?php endif ?>
 <header class="header"><div class="shell header-inner"><a class="brand" href="<?= e(url()) ?>"><span class="brand-icon"><?= icon('gift') ?></span><?= e($siteName) ?><span class="brand-dot">.</span></a>
-<?php if ($user): ?><nav aria-label="Hauptnavigation"><a <?= in_array($page,['home','list','editList','wish'],true) ? 'aria-current="page"' : '' ?> href="<?= e(url()) ?>"><?= icon('grid') ?><span>Alle Listen</span></a><a <?= $page==='reservations' ? 'aria-current="page"' : '' ?> href="<?= e(url('page=reservations')) ?>"><?= icon('heart') ?><span>Meine Reservierungen</span></a></nav><a class="profile" aria-label="Mein Konto: <?= e($user['name']) ?>" href="<?= e(url('page=account')) ?>"><?= e(initials($user['name'])) ?></a>
+<?php if ($user): ?><nav aria-label="Hauptnavigation"><a <?= in_array($page,['home','list','editList','wish'],true) ? 'aria-current="page"' : '' ?> href="<?= e(url()) ?>"><?= icon('grid') ?><span>Alle Listen</span></a><a <?= $page==='activity' ? 'aria-current="page"' : '' ?> href="<?= e(url('page=activity')) ?>"><?= icon('spark') ?><span>Änderungen</span></a><a <?= $page==='reservations' ? 'aria-current="page"' : '' ?> href="<?= e(url('page=reservations')) ?>"><?= icon('heart') ?><span>Meine Reservierungen</span></a></nav><a class="profile" aria-label="Mein Konto: <?= e($user['name']) ?>" href="<?= e(url('page=account')) ?>"><?= e(initials($user['name'])) ?></a>
 <?php else: ?><span class="header-note">Kleine Wünsche. Große Freude.</span><?php endif ?></div></header>
 <main id="main" class="shell main" tabindex="-1">
 <?php if ($flash): ?><div class="notice success" role="status"><?= icon('check') ?><span><?= e($flash) ?></span></div><?php endif ?>
@@ -129,7 +129,9 @@ if (in_array($page,['setup','login','register'],true)):
 <form method="get" class="search" role="search"><label class="sr-only" for="search">Listen oder Personen suchen</label><?= icon('search') ?><input id="search" name="q" type="search" maxlength="160" placeholder="Nach Listen oder Personen suchen …" value="<?= e($q) ?>"><button type="submit" class="button quiet">Suchen</button><?php if ($q): ?><a href="<?= e(url()) ?>">Zurücksetzen</a><?php endif ?></form>
 <section class="list-section"><div class="section-heading"><h2>Meine Listen <span class="count"><?= count($mine) ?></span></h2><span class="muted">Deine Wünsche, deine Vorfreude</span></div><div class="card-grid"><?php foreach ($mine as $l) { listCard($l,true); } ?><?php if (!$mine): ?><a class="new-card" href="<?= e(url('page=editList')) ?>"><span class="circle-plus"><?= icon('plus') ?></span><strong><?= $q ? 'Keine passende eigene Liste' : 'Deine erste Wunschliste' ?></strong><span>Ein Anlass, viele kleine Glücksmomente.</span></a><?php endif ?></div></section>
 <section class="list-section"><div class="section-heading"><h2>Freude schenken <span class="count"><?= count($others) ?></span></h2><span class="muted">Entdecke die Wünsche der anderen</span></div><div class="card-grid"><?php foreach ($others as $l) { listCard($l,false); } ?></div><?php if (!$others): ?><?= emptyState('Noch ganz viel Platz für Vorfreude',$q ? 'Keine Liste passt zu deiner Suche.' : 'Sobald andere ihre Listen erstellen, findest du sie hier. Alle angemeldeten Nutzer sehen jede Liste.') ?><?php endif ?></section>
-<?php if ($recentActivity!==null): ?><section class="panel recent-activity" aria-labelledby="recent-heading"><h2 id="recent-heading">Änderungen der letzten 24 Stunden</h2>
+<?php elseif ($page==='activity' && $state && $recentActivity!==null): ?>
+<div class="page-heading"><div><span class="eyebrow">NEUIGKEITEN</span><h1 id="recent-heading">Änderungen der letzten 24 Stunden</h1></div></div>
+<section class="panel recent-activity" aria-labelledby="recent-heading">
 <p class="muted">Neue und geänderte Listen und Wünsche anderer Personen, mit direkten Links.</p>
 <?php if (!$recentActivity['entries']): ?><p>In den letzten 24 Stunden gibt es keine gespeicherten Änderungen anderer Personen.</p>
 <?php else: ?><ul class="activity-list">
@@ -145,7 +147,7 @@ if (in_array($page,['setup','login','register'],true)):
 <?php elseif (!$d && $event['type']!=='userRegistered'): ?><p class="field-help">Für diesen älteren Eintrag wurden noch keine Details gespeichert.</p><?php endif ?>
 </li><?php endforeach ?></ul><?php if (count($recentActivity['entries'])>3): ?></details><?php endif ?><?php endif ?>
 <?php if ($recentActivity['limited']): ?><p class="field-help">Die Übersicht ist auf 500 gespeicherte Änderungen begrenzt. Weitere Änderungen können fehlen.</p><?php endif ?>
-</section><?php endif ?>
+</section>
 <?php elseif ($page==='editList' && $state):
     $id=is_string($_GET['id'] ?? null) ? $_GET['id'] : '';
     $l=$id ? App::find($state['lists'],$id) : [];
