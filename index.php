@@ -205,8 +205,9 @@ if (in_array($page,['setup','login','register'],true)):
 <section class="budget-category" data-category="<?= e($category) ?>"><h4><?= e($category) ?></h4><p class="budget-total"><?= e(number_format($budget['totalCents']/100,2,',','.')) ?> € verplant</p><p><?= $budget['reservationCount'] ?> <?= $budget['reservationCount']===1 ? 'Reservierung' : 'Reservierungen' ?><?php if ($budget['unpricedCount']): ?> · <?= $budget['unpricedCount'] ?> ohne Preis, noch nicht eingerechnet<?php endif ?></p><p class="purchase-progress"><?= $budget['purchasedCount'] ?> von <?= $budget['reservationCount'] ?> schon gekauft</p></section>
 <?php endforeach ?></article><?php endforeach ?></div></section>
 <?php endif ?>
-<?php foreach ($recipientGroups as $ownerId=>$group): ?>
-<details class="recipient-reservations" data-owner-id="<?= e($ownerId) ?>" aria-labelledby="recipient-heading-<?= e($ownerId) ?>" open><summary><h2 id="recipient-heading-<?= e($ownerId) ?>">Für <?= e($group['name']) ?></h2><span class="muted"><?= count($group['wishes']) ?> <?= count($group['wishes'])===1 ? 'Reservierung' : 'Reservierungen' ?></span></summary>
+<?php foreach ($recipientGroups as $ownerId=>$group):
+    $showError=$_SERVER['REQUEST_METHOD']==='POST' && $error!=='' && in_array($form['id'] ?? '',array_column($group['wishes'],'id'),true); ?>
+<details class="recipient-reservations" data-owner-id="<?= e($ownerId) ?>" aria-labelledby="recipient-heading-<?= e($ownerId) ?>"<?= $showError ? ' open' : '' ?>><summary><h2 id="recipient-heading-<?= e($ownerId) ?>">Für <?= e($group['name']) ?></h2><span class="muted"><?= count($group['wishes']) ?> <?= count($group['wishes'])===1 ? 'Reservierung' : 'Reservierungen' ?></span></summary>
 <div id="recipient-<?= e($ownerId) ?>" class="card-grid wish-grid"><?php foreach ($group['wishes'] as $w) { $l=App::find($state['lists'],$w['listId']);wishCard($w,$l,false,true); } ?></div></details>
 <?php endforeach ?>
 <?php if (!$reserved): ?><?= emptyState('Noch kein Geschenk ins Auge gefasst?','Entdecke die Listen deiner Lieblingsmenschen und reserviere eine Einheit eines Wunsches.') ?><div class="center"><a class="button primary" href="<?= e(url()) ?>">Wunschlisten entdecken</a></div><?php endif ?>

@@ -115,7 +115,7 @@ final class App
             $listId=$wishLists[$reservation['wishId']] ?? null;
             if ($listId!==null) { $reserved[$listId]=($reserved[$listId] ?? 0)+1; }
         }
-        foreach ($quantities as $listId=>$quantity) { $notices[$listId]=2*($reserved[$listId] ?? 0)>$quantity; }
+        foreach ($quantities as $listId=>$quantity) { $notices[$listId]=2*($reserved[$listId] ?? 0)>=$quantity; }
         return $notices;
     }
     public function snapshot(): array

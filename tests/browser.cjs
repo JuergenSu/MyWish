@@ -497,6 +497,11 @@ fs.mkdirSync(artifacts, { recursive: true });
       .getByRole("link", { name: "Meine Reservierungen", exact: true })
       .click();
     assert.equal(await gift.locator(".wish-card").count(), 1);
+    assert.equal(
+      await gift.locator(".recipient-reservations[open]").count(),
+      0,
+    );
+    await gift.locator(".recipient-reservations > summary").first().click();
     const estimatedBudget = await gift.locator(".budget-total").innerText();
     assert.equal(
       await gift
@@ -691,6 +696,11 @@ fs.mkdirSync(artifacts, { recursive: true });
     }
     await gift.goto(base + "?page=reservations");
     assert.equal(await gift.locator(".recipient-reservations").count(), 2);
+    assert.equal(
+      await gift.locator(".recipient-reservations[open]").count(),
+      0,
+    );
+    await audit(gift, "reservation-collapsed");
     const antoniaGroup = gift.locator(".recipient-reservations").filter({
       has: gift.getByRole("heading", { name: "Für Antonia", exact: true }),
     });
@@ -704,6 +714,17 @@ fs.mkdirSync(artifacts, { recursive: true });
       budgetTexts.some((text) => text.includes("50,00 €")) &&
         budgetTexts.some((text) => text.includes("15,00 €")),
     );
+    await gift
+      .locator(".budget-person")
+      .filter({
+        has: gift.getByRole("link", { name: "Für Antonia", exact: true }),
+      })
+      .getByRole("link")
+      .click();
+    await antoniaGroup
+      .locator(".wish-card")
+      .first()
+      .waitFor({ state: "visible" });
     await antoniaGroup
       .locator(".wish-card")
       .first()
@@ -728,6 +749,8 @@ fs.mkdirSync(artifacts, { recursive: true });
       [antoniaGroup, 1, "Geburtstag"],
       [beaGroup, 0, "Ostern"],
     ]) {
+      if (!(await group.evaluate((element) => element.open)))
+        await group.locator(":scope > summary").click();
       const card = group.locator(".wish-card").nth(index);
       assert.equal(
         await card.getByLabel("Kategorie", { exact: true }).inputValue(),
