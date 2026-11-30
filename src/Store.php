@@ -131,6 +131,23 @@ final class Store
                 if (!is_array($row)) { throw new Problem(503, 'Ungültiger Datensatz.'); }
                 $allowed=$shape;
                 if ($key==='users' && array_key_exists('isAdmin',$row)) { $allowed[]='isAdmin'; }
+                if ($key==='users' && array_key_exists('reservationNotices',$row)) {
+                    $allowed[]='reservationNotices';
+                    if (!is_array($row['reservationNotices']) || !array_is_list($row['reservationNotices'])) { throw new Problem(503,'Ungültige Reservierungshinweise.'); }
+                    $noticeIds=[];
+                    foreach ($row['reservationNotices'] as $notice) {
+                        if (!is_array($notice)) { throw new Problem(503,'Ungültiger Reservierungshinweis.'); }
+                        self::keys($notice,['id','ownerUserId','wishTitle','listTitle','createdAt']);
+                        foreach (['id','ownerUserId'] as $field) {
+                            if ($field==='ownerUserId' && $notice[$field]===null) { continue; }
+                            if (!is_string($notice[$field]) || !preg_match('/^[a-f0-9]{32}$/D',$notice[$field])) { throw new Problem(503,'Ungültiger Reservierungshinweis.'); }
+                        }
+                        if (isset($noticeIds[$notice['id']]) || $notice['ownerUserId']===$row['id']) { throw new Problem(503,'Ungültiger oder doppelter Reservierungshinweis.'); }
+                        $noticeIds[$notice['id']]=true;
+                        self::string($notice['wishTitle'],200,true);self::string($notice['listTitle'],160,true);
+                        if (!is_string($notice['createdAt']) || !preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$/D',$notice['createdAt']) || strtotime($notice['createdAt'])===false) { throw new Problem(503,'Ungültiger Hinweiszeitpunkt.'); }
+                    }
+                }
                 if ($key==='users' && array_key_exists('activityCursor',$row)) {
                     $allowed[]='activityCursor';
                     if (!is_int($row['activityCursor']) || $row['activityCursor']<0) { throw new Problem(503,'Ungültiger Besuchsstand.'); }
@@ -203,6 +220,9 @@ final class Store
         }
         foreach ($s['users'] as $u) {
             if (!(($s['schemaVersion']>=2 && $u['passwordHash']===null && $u['googleSub']!==null) || (is_string($u['passwordHash'] ?? null) && (password_get_info($u['passwordHash'])['algo'] ?? null))) || !isset($u['username'], $u['name'], $u['sessionVersion'])) { throw new Problem(503, 'Ungültiges Benutzerkonto.'); }
+            foreach ($u['reservationNotices'] ?? [] as $notice) {
+                if ($notice['ownerUserId']!==null && !isset($ids['users'][$notice['ownerUserId']])) { throw new Problem(503,'Ungültiger Hinweisbesitzer.'); }
+            }
         }
         foreach ($s['lists'] as $l) { if (!isset($ids['users'][$l['ownerUserId'] ?? '']) || !isset($l['name'])) { throw new Problem(503, 'Ungültige Listenreferenz.'); } }
         foreach ($s['wishes'] as $w) { if (!isset($ids['lists'][$w['listId'] ?? '']) || !is_int($w['quantity'] ?? null) || $w['quantity'] < 1 || $w['quantity'] > 99) { throw new Problem(503, 'Ungültige Wunschreferenz.'); } }

@@ -12,6 +12,7 @@ Eine kleine, selbst gehostete Wunschwelt für Freunde und Familie. PHP 8.2+, HTM
 - Listen mit Anlass, Datum, Beschreibung und Cover; Wünsche mit optionalem Shoplink, Bild, EUR-Preis und Menge (1–99).
 - Optionaler Produktimport mit Vorschau (OpenGraph, Twitter Cards, JSON-LD, Produktgalerien und Amazon.de-Produktfelder). Eingaben prüfen und explizit speichern; ein manueller Wunsch funktioniert immer.
 - Meine Reservierungen nach beschenkter Person gruppiert, mit privatem Haken „Schon gekauft“, privaten Kaufpreisen und Kategorien (Ostern, Geburtstag, Weihnachten, Sonstiges; ohne Auswahl Sonstiges). Die Budgetübersicht zeigt Beträge und Kaufzähler pro Person getrennt nach Kategorie (Kaufpreis, sonst Wunschpreis; fehlende Preise werden gekennzeichnet). Suche über Listen/Anzeigenamen, mobile Oberfläche und Formulare ohne JavaScript.
+- Löscht jemand einen reservierten Wunsch oder die ganze Liste, erhalten die betroffenen Schenkenden unter „Meine Reservierungen“ einen privaten Hinweis mit Wunsch- und Listenname. Er bleibt unabhängig vom 24-Stunden-Protokoll bis zur Bestätigung mit „Verstanden“ erhalten. Der gelöschte Wunsch verschwindet aus Listen, Reservierungen und Summen. Bereits vor diesem Update gelöschte Reservierungen lassen sich nicht nachträglich zuordnen.
 - Installationsbanner auf dem Handy: Android-Installationsdialog oder iPhone-Anleitung für den Home-Bildschirm; App-Manifest und lokale Icons, auch im Unterordner.
 
 ## Änderungen der letzten 24 Stunden

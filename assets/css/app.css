@@ -1781,6 +1781,19 @@ legend {
 .reservation-budget {
   margin-block: 32px;
 }
+.reservation-deletions {
+  margin-block: 32px;
+}
+.reservation-deletions > p {
+  margin-block: 12px 24px;
+}
+.deletion-notice > div {
+  min-width: 0;
+  flex: 1;
+}
+.deletion-notice p {
+  margin: 0 0 12px;
+}
 .reservation-budget > p {
   margin-block: 12px 24px;
 }

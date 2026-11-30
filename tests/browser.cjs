@@ -891,6 +891,58 @@ fs.mkdirSync(artifacts, { recursive: true });
       .click();
     await gift.locator(".reservation-notice").waitFor({ state: "visible" });
     await publicNoticeContext.close();
+    // Private deletion warnings persist and can be acknowledged with native forms.
+    const deletedList = await api(owner, "saveList", {
+      name: "Gelöschte Liste <script>privat</script>",
+      occasion: "Anderes",
+    });
+    const deletedTitle =
+      "Reservierter Wunsch <img src=x onerror=alert(1)> " + "Lang".repeat(35);
+    const deletedWishes = [];
+    for (const title of [deletedTitle, "Zweiter gelöschter Wunsch"]) {
+      const wish = await api(owner, "saveWish", {
+        listId: deletedList.id,
+        title,
+      });
+      deletedWishes.push(wish.id);
+      await api(giver, "reserve", { id: wish.id });
+    }
+    await api(owner, "deleteWish", {
+      id: deletedWishes[0],
+      confirm: "yes",
+    });
+    await api(owner, "deleteList", { id: deletedList.id, confirm: "yes" });
+    const privateState = await api(giver, "state");
+    const deletion = privateState.reservationNotices.find(
+      (notice) => notice.wishTitle === deletedTitle,
+    );
+    assert.ok(deletion);
+    assert.equal((await api(owner, "state")).reservationNotices.length, 0);
+    assert.equal(
+      privateState.wishes.some((wish) => deletedWishes.includes(wish.id)),
+      false,
+    );
+    await gift.goto(base + "?page=reservations");
+    const warning = gift.locator(
+      '.deletion-notice[data-notice-id="' + deletion.id + '"]',
+    );
+    assert.match(await warning.innerText(), /Antonia/);
+    assert.ok((await warning.innerText()).includes(deletedTitle));
+    assert.equal(await warning.locator("img, script, a").count(), 0);
+    assert.equal(await gift.locator(".deletion-notice").count(), 2);
+    await audit(gift, "reservation-deletions");
+    await warning
+      .getByRole("button", { name: "Verstanden", exact: true })
+      .click();
+    assert.match(gift.url(), /page=reservations$/);
+    await warning.waitFor({ state: "detached" });
+    assert.equal(await gift.locator(".deletion-notice").count(), 1);
+    await gift.reload();
+    assert.equal(await warning.count(), 0);
+    assert.match(
+      await gift.locator(".deletion-notice").innerText(),
+      /Zweiter gelöschter Wunsch/,
+    );
     await recipient.close();
     console.log(
       `OK: no-JS setup/CRUD/8 MB upload, public sharing/native/copy/login return, reservation flow, ${audits} axe/overflow audits, keyboard skip link, local resources`,

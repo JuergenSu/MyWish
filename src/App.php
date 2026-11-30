@@ -99,10 +99,30 @@ final class App
     }
     private static function removeList(array &$s, string $id): void
     {
-        $wishIds = array_column(array_filter($s['wishes'], fn($w)=>$w['listId']===$id), 'id');
+        $wishes=array_filter($s['wishes'], fn($w)=>$w['listId']===$id);
+        self::recordDeletedReservations($s,$wishes);
+        $wishIds = array_column($wishes, 'id');
         $s['reservations'] = array_values(array_filter($s['reservations'], fn($r)=>!in_array($r['wishId'], $wishIds, true)));
         $s['wishes'] = array_values(array_filter($s['wishes'], fn($w)=>$w['listId']!==$id));
         $s['lists'] = array_values(array_filter($s['lists'], fn($l)=>$l['id']!==$id));
+    }
+    // Capture recipients before the wish and its reservations disappear, in the same transaction.
+    private static function recordDeletedReservations(array &$s,array $wishes): void
+    {
+        $wishes=array_column($wishes,null,'id');$lists=array_column($s['lists'],null,'id');
+        $recipients=[];$now=self::now();
+        foreach ($s['reservations'] as $reservation) {
+            $wish=$wishes[$reservation['wishId']] ?? null;
+            if ($wish===null) { continue; }
+            $list=$lists[$wish['listId']];
+            $recipients[$reservation['userId']][]=['id'=>$reservation['id'],'ownerUserId'=>$list['ownerUserId'],
+                'wishTitle'=>$wish['title'],'listTitle'=>$list['name'],'createdAt'=>$now];
+        }
+        foreach ($s['users'] as &$user) {
+            if (isset($recipients[$user['id']])) {
+                $user['reservationNotices']=array_merge($user['reservationNotices'] ?? [],$recipients[$user['id']]);
+            }
+        } unset($user);
     }
     private static function reservationNotices(array $state): array
     {
@@ -160,7 +180,12 @@ final class App
                 $w['image'] = $w['image'] !== null;
                 $wishes[] = $w;
             }
-            return ['installed'=>true,'siteName'=>$s['settings']['siteName'], 'user'=>self::publicUser($u), 'lists'=>$lists, 'wishes'=>$wishes, 'reservationSummary'=>array_values($summary)];
+            $notices=array_reverse($u['reservationNotices'] ?? []);$owners=array_column($s['users'],'name','id');
+            foreach ($notices as &$notice) {
+                $notice['ownerName']=$owners[$notice['ownerUserId'] ?? ''] ?? 'Ein ehemaliges Mitglied';
+                unset($notice['ownerUserId']);
+            } unset($notice);
+            return ['installed'=>true,'siteName'=>$s['settings']['siteName'], 'user'=>self::publicUser($u), 'lists'=>$lists, 'wishes'=>$wishes, 'reservationSummary'=>array_values($summary),'reservationNotices'=>$notices];
         });
     }
     public function recentActivity(): array
@@ -252,6 +277,14 @@ final class App
             if ($id!=='' && !preg_match('/^[a-f0-9]{32}$/D',$id)) { throw new Problem(422,'Ungültige ID.'); }
             switch ($action) {
                 case 'logout': return ['logout'=>true,'message'=>'Du bist abgemeldet.'];
+                case 'dismissReservationNotice':
+                    foreach ($s['users'] as &$row) {
+                        if ($row['id']!==$uid) { continue; }
+                        $notices=$row['reservationNotices'] ?? [];
+                        if (!in_array($id,array_column($notices,'id'),true)) { throw new Problem(404,'Der Hinweis wurde nicht gefunden.'); }
+                        $row['reservationNotices']=array_values(array_filter($notices,fn($notice)=>$notice['id']!==$id));
+                    } unset($row);
+                    return ['message'=>'Hinweis bestätigt.'];
                 case 'account':
                     if (!self::verifyCurrent($in,$u)) { throw new Problem(403,'Bitte dein aktuelles Passwort bestätigen oder dich erneut mit Google anmelden.'); }
                     foreach ($s['users'] as &$row) { if ($row['id']===$uid) {
@@ -270,6 +303,10 @@ final class App
                     foreach ($s['lists'] as $l) { if ($l['ownerUserId']===$uid) { self::removeList($s,$l['id']); } }
                     $s['reservations']=array_values(array_filter($s['reservations'],fn($r)=>$r['userId']!==$uid));
                     $s['users']=array_values(array_filter($s['users'],fn($r)=>$r['id']!==$uid));
+                    foreach ($s['users'] as &$row) {
+                        if (!isset($row['reservationNotices'])) { continue; }
+                        foreach ($row['reservationNotices'] as &$notice) { if ($notice['ownerUserId']===$uid) { $notice['ownerUserId']=null; } } unset($notice);
+                    } unset($row);
                     return ['logout'=>true,'message'=>'Dein Konto und deine Listen wurden gelöscht.'];
                 case 'saveList':
                     if ($id!=='') { $old=self::owner($s,$id,$uid); }
@@ -303,6 +340,7 @@ final class App
                     self::upsert($s['wishes'],$w); return ['id'=>$w['id'],'listId'=>$listId,'message'=>'Wunsch gespeichert.'];
                 case 'deleteWish':
                     self::confirm($in); $w=self::find($s['wishes'],$id); self::owner($s,$w['listId'],$uid);
+                    self::recordDeletedReservations($s,[$w]);
                     $s['wishes']=array_values(array_filter($s['wishes'],fn($r)=>$r['id']!==$id));
                     $s['reservations']=array_values(array_filter($s['reservations'],fn($r)=>$r['wishId']!==$id));
                     return ['listId'=>$w['listId'],'message'=>'Wunsch gelöscht.'];

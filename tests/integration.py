@@ -232,6 +232,40 @@ def scenario(base):
  owner.post('deleteWish',{'id':multi,'confirm':'yes'})
  for u in users:
   data=u.get('state')[1]['data']; check(all(w['id']!=multi for w in data['wishes']),'Deleted wish disappears')
+ # Private deletion notices survive separately from articles, budgets and public history.
+ notice_list=owner.post('saveList',{'name':'Liste <script>notice</script>','occasion':'Anderes'},201)['id']
+ notice_title='Wunsch <img src=x onerror=alert(1)>'
+ notice_wish=owner.post('saveWish',{'listId':notice_list,'title':notice_title,'quantity':'2','price':'10'},201)['id']
+ second_notice_wish=owner.post('saveWish',{'listId':notice_list,'title':'Zweiter gelöschter Wunsch','price':'20'},201)['id']
+ owner.post('saveWish',{'listId':notice_list,'title':'Nicht reserviert'},201)
+ users[0].post('reserve',{'id':notice_wish});users[1].post('reserve',{'id':notice_wish})
+ users[0].post('reserve',{'id':second_notice_wish})
+ users[0].post('saveReservationDetails',{'id':notice_wish,'category':'Ostern','purchasePrice':'7,50','purchased':True})
+ budget_before=users[0].get('state')[1]['data']['reservationSummary'][0]['totalCents']
+ owner.post('deleteWish',{'id':notice_wish,'confirm':'yes'})
+ notice_data=users[0].get('state')[1]['data']
+ notice=next(n for n in notice_data['reservationNotices'] if n['wishTitle']==notice_title)
+ check(notice_data['reservationSummary'][0]['totalCents']==budget_before-750,'Deleted purchased wish no longer contributes to budget')
+ check(notice['ownerName']=='Antonia' and notice['listTitle']=='Liste <script>notice</script>','Private notice contains deletion context')
+ check(notice['id'] not in json.dumps(owner.get('state')[1]['data']) and notice['id'] not in json.dumps(users[2].get('state')[1]['data']),'Owner and uninvolved people cannot see private notices')
+ check(b'class="notice reservation-notice deletion-notice"' not in guest.request('index.php?page=share&id='+notice_list)[1],'Public list never shows private warnings')
+ guest.post('dismissReservationNotice',{'id':notice['id']},401)
+ owner.post('dismissReservationNotice',{'id':notice['id']},404)
+ users[1].post('dismissReservationNotice',{'id':notice['id'],'userId':notice_data['user']['id']},404)
+ users[0].post('dismissReservationNotice',{'id':notice['id']},403,token='wrong')
+ check(users[0].request('api/index.php?action=dismissReservationNotice&id='+notice['id'])[0]==405,'Acknowledgment requires POST')
+ code,notice_html,_=users[0].request('index.php?page=reservations')
+ check(code==200 and b'Wunsch &lt;img' in notice_html and b'Liste &lt;script&gt;notice&lt;/script&gt;' in notice_html and b'<img src=x' not in notice_html,'Reservation warning escapes deleted titles')
+ other_notice=next(n for n in users[1].get('state')[1]['data']['reservationNotices'] if n['wishTitle']==notice_title)
+ users[0].post('logout',{});users[0].post('login',{'username':'giver0','password':'abcdefgh'})
+ check(any(n['id']==notice['id'] for n in users[0].get('state')[1]['data']['reservationNotices']),'Warning survives logout and new login')
+ payload={'action':'dismissReservationNotice','id':notice['id'],'csrf':users[0].csrf}
+ code,notice_html,_=users[0].request('index.php?page=reservations',urllib.parse.urlencode(payload).encode(),{'Content-Type':'application/x-www-form-urlencoded'})
+ check(code==200 and b'Hinweis best' in notice_html and notice['id'].encode() not in notice_html,'Native acknowledgment returns to reservations and removes only chosen warning')
+ check(any(n['id']==other_notice['id'] for n in users[1].get('state')[1]['data']['reservationNotices']),'Other recipient retains independent warning')
+ owner.post('deleteList',{'id':notice_list,'confirm':'yes'})
+ check(any(n['wishTitle']=='Zweiter gelöschter Wunsch' for n in users[0].get('state')[1]['data']['reservationNotices']),'Deleting an entire list also notifies reserving people')
+ check(all(n['wishTitle']!='Nicht reserviert' for n in users[0].get('state')[1]['data']['reservationNotices']),'Unreserved deletions produce no warning')
  private=data_directory(doc/urllib.parse.urlparse(base).path.strip('/')/'storage')
  manifest=json.loads((private/'manifest.json').read_text())
  code,body,_=guest.request('storage/layout.php');check(code==404 and str(private).encode() not in body,'Protected locator does not expose the private data path')
