@@ -55,7 +55,7 @@ header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src '
 
   <section class="panel guide-section" aria-labelledby="neuigkeiten">
     <h2 id="neuigkeiten">Was hat sich in den letzten 24 Stunden geändert?</h2>
-    <p>Nach der Anmeldung findest du am Ende der Startseite „Änderungen der letzten 24 Stunden“. Dort siehst du einzelne neue oder geänderte Listen und Wünsche mit Namen und Uhrzeit. Tippe auf den Namen einer Liste oder eines Wunsches, um ihn zu öffnen.</p>
+    <p>Nach der Anmeldung findest du am Ende der Startseite „Änderungen der letzten 24 Stunden“. Zuerst siehst du die drei neuesten Einträge. Mit „Mehr anzeigen“ klappst du weitere Einträge auf, mit „Weniger anzeigen“ wieder zu. Dort stehen einzelne neue oder geänderte Listen und Wünsche mit Namen und Uhrzeit. Tippe auf den Namen einer Liste oder eines Wunsches, um ihn zu öffnen.</p>
     <p>Bei Änderungen steht dabei, was geändert wurde. Zum Beispiel siehst du den vorherigen und den neuen Preis oder die geänderte Menge. Bei einem neuen Bild, einer Beschreibung oder einem Produktlink steht nur, dass dieses Feld geändert wurde. Gelöschte Einträge werden benannt; du kannst nur noch vorhandene Listen und Wünsche öffnen.</p>
     <p>Die Einträge bleiben bei weiteren Besuchen sichtbar, solange sie noch keine 24 Stunden alt sind. Eigene Änderungen, Reservierungen und Kaufdaten anderer Personen erscheinen nicht. Bei älteren Protokolleinträgen können Details fehlen. Wenn besonders viel passiert ist, kann die Übersicht begrenzt sein.</p>
   </section>

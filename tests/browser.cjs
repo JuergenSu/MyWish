@@ -57,7 +57,7 @@ fs.mkdirSync(artifacts, { recursive: true });
     });
     const page = await auditContext.newPage();
     // Freeze the actual rendered report for consistent screenshots.
-    if (name === "recent-activity") {
+    if (name.startsWith("recent-activity")) {
       const html = await sourcePage.content();
       await page.route(sourcePage.url(), (route) =>
         route.fulfill({
@@ -817,7 +817,13 @@ fs.mkdirSync(artifacts, { recursive: true });
     });
     await page.reload();
     assert.match(await activity.innerText(), /Preis: 15,00 € → 17,50 €/);
+    assert.equal(await activity.locator(".activity-entry:visible").count(), 3);
     await audit(page, "recent-activity");
+    await activity.getByText("Mehr anzeigen", { exact: true }).click();
+    assert.ok((await activity.locator(".activity-entry:visible").count()) > 3);
+    await audit(page, "recent-activity-expanded");
+    await activity.getByText("Weniger anzeigen", { exact: true }).click();
+    assert.equal(await activity.locator(".activity-entry:visible").count(), 3);
     await activity
       .getByRole("link", { name: "Geschenk 15", exact: true })
       .first()
