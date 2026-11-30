@@ -32,7 +32,7 @@ header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src '
     <h2>Was möchtest du machen?</h2>
     <ul class="guide-contents">
       <li><a href="#anmelden">Anmelden oder ein Konto erstellen</a></li>
-      <li><a href="#neuigkeiten">Neuigkeiten seit deinem letzten Besuch</a></li>
+      <li><a href="#neuigkeiten">Änderungen der letzten 24 Stunden</a></li>
       <li><a href="#liste">Eine Wunschliste erstellen</a></li>
       <li><a href="#wunsch">Wünsche und Bilder hinzufügen</a></li>
       <li><a href="#teilen">Eine Liste teilen</a></li>
@@ -54,10 +54,10 @@ header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src '
   </section>
 
   <section class="panel guide-section" aria-labelledby="neuigkeiten">
-    <h2 id="neuigkeiten">Was ist seit deinem letzten Besuch neu?</h2>
-    <p>Nach der Anmeldung findest du auf der Startseite „Neu seit deinem letzten Besuch“. Dort steht zum Beispiel, dass eine Person fünf Wünsche hinzugefügt hat oder dass sich jemand neu registriert hat. Auch geänderte oder gelöschte Listen und Wünsche werden zusammengefasst.</p>
-    <p>Beim ersten Besuch nach dem Update merken wir uns deinen Ausgangspunkt. Danach vergleichen wir mit deinem letzten Aufruf der Startseite, einer Liste, deiner Reservierungen oder deines Kontos. Das funktioniert auch nach dem Abmelden und auf einem anderen Gerät. Eigene Änderungen werden nicht mitgezählt.</p>
-    <p>Reservierungen und Kaufdaten anderer Personen werden nicht angezeigt. Wenn sehr viele Änderungen passiert sind, kann ein Hinweis erscheinen, dass ältere Einträge nicht mehr verfügbar sind.</p>
+    <h2 id="neuigkeiten">Was hat sich in den letzten 24 Stunden geändert?</h2>
+    <p>Nach der Anmeldung findest du am Ende der Startseite „Änderungen der letzten 24 Stunden“. Dort siehst du einzelne neue oder geänderte Listen und Wünsche mit Namen und Uhrzeit. Tippe auf den Namen einer Liste oder eines Wunsches, um ihn zu öffnen.</p>
+    <p>Bei Änderungen steht dabei, was geändert wurde. Zum Beispiel siehst du den vorherigen und den neuen Preis oder die geänderte Menge. Bei einem neuen Bild, einer Beschreibung oder einem Produktlink steht nur, dass dieses Feld geändert wurde. Gelöschte Einträge werden benannt; du kannst nur noch vorhandene Listen und Wünsche öffnen.</p>
+    <p>Die Einträge bleiben bei weiteren Besuchen sichtbar, solange sie noch keine 24 Stunden alt sind. Eigene Änderungen, Reservierungen und Kaufdaten anderer Personen erscheinen nicht. Bei älteren Protokolleinträgen können Details fehlen. Wenn besonders viel passiert ist, kann die Übersicht begrenzt sein.</p>
   </section>
   <section class="panel guide-section" aria-labelledby="liste">
     <h2 id="liste">2. Eine Wunschliste erstellen</h2>

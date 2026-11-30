@@ -14,13 +14,13 @@ Eine kleine, selbst gehostete Wunschwelt für Freunde und Familie. PHP 8.2+, HTM
 - Meine Reservierungen nach beschenkter Person gruppiert, mit privatem Haken „Schon gekauft“, privaten Kaufpreisen und Kategorien (Ostern, Geburtstag, Weihnachten, Sonstiges; ohne Auswahl Sonstiges). Die Budgetübersicht zeigt Beträge und Kaufzähler pro Person getrennt nach Kategorie (Kaufpreis, sonst Wunschpreis; fehlende Preise werden gekennzeichnet). Suche über Listen/Anzeigenamen, mobile Oberfläche und Formulare ohne JavaScript.
 - Installationsbanner auf dem Handy: Android-Installationsdialog oder iPhone-Anleitung für den Home-Bildschirm; App-Manifest und lokale Icons, auch im Unterordner.
 
-## Neu seit deinem letzten Besuch
+## Änderungen der letzten 24 Stunden
 
-Die Startseite fasst Änderungen anderer Personen seit deinem letzten angemeldeten Inhaltsaufruf zusammen: neue Konten sowie hinzugefügte, geänderte und gelöschte Listen und Wünsche. Mehrere Änderungen werden pro Person gezählt. Der erste Besuch setzt einen Ausgangspunkt; es werden keine alten Daten als neue Aktivitäten ausgegeben. Der Vergleichsstand liegt im Benutzerkonto und bleibt über Abmeldungen und Gerätewechsel erhalten.
+Die Startseite zeigt die gespeicherten Änderungen anderer Personen der letzten 24 Stunden einzeln und mit Uhrzeit (Europe/Berlin): neue Konten sowie hinzugefügte, geänderte und gelöschte Listen und Wünsche. Listen und vorhandene Wünsche sind direkt verlinkt. Bei Änderungen stehen die betroffenen Felder dabei; kurze Werte wie Titel, Preis und Menge werden mit vorherigem und neuem Wert angezeigt. Bei Beschreibungen, Produktlinks und Bildern wird nur das geänderte Feld genannt. Gelöschte Wünsche verweisen auf die verbleibende Liste; entfernte Listen erhalten keinen toten Link.
 
-Erfolgreiche GET-Aufrufe der Startseite, einer gültigen Liste, „Meine Reservierungen“ und „Mein Konto“ aktualisieren den Besuchsstand. Hintergrund-APIs, Bilder, Formulare, Fehlerseiten und die reine Admin-Statistik verbrauchen die Übersicht nicht. Eigene Änderungen werden ausgeblendet. Reservierungen, Kaufpreise, Kaufmarkierungen, Anmeldungen und Rechteänderungen erzeugen keine öffentlichen Ereignisse.
+Die Übersicht bleibt bei weiteren Seitenaufrufen, Abmeldungen und Gerätewechseln sichtbar, bis die Einträge aus dem 24-Stunden-Fenster fallen. Sie benötigt keinen ersten Besuch und verändert keine Benutzer- oder Besuchsdaten. Frühere activityCursor-Werte bleiben lesbar, werden aber nicht mehr verwendet. Eigene Änderungen, Reservierungen, Kaufpreise, Kaufmarkierungen, Kategorien, Anmeldungen und Rechteänderungen erscheinen nicht.
 
-Die JSON-Ablage hält höchstens 500 kompakte Änderungsereignisse vor. Bei längerer Abwesenheit weist die Oberfläche auf fehlende ältere Einträge hin. Einträge enthalten keine Bilder, E-Mail-Adressen oder früheren Feldwerte. Gelöschte Konten werden aus der aktiven Ereignisliste entfernt. Kein erneuter Migrationslauf erforderlich.
+Die JSON-Ablage hält höchstens 500 Ereignisse vor; bei einem vollen Protokoll innerhalb des Zeitfensters weist die Oberfläche auf die Begrenzung hin. Neue Ereignisse speichern kompakte öffentliche Titel, interne IDs und ausgewählte frühere/neue öffentliche Werte, keine Bildbytes, vollständigen Beschreibungen oder Shoplinks. Ältere Ereignisse ohne Details bleiben im Zeitfenster sichtbar und werden entsprechend gekennzeichnet; fehlende Historie wird nicht erfunden. Gelöschte Konten werden aus der aktiven Ereignisliste entfernt. Kein erneuter Migrationslauf erforderlich.
 
 ## Admin-Statistik
 

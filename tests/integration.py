@@ -351,33 +351,42 @@ with tempfile.TemporaryDirectory(prefix='mywish-http-') as temp:
   for path in ['/','/mywish/']:
    scenario(f'http://127.0.0.1:{port}'+path)
    print('PASS copy deployment, permissions, privacy and races:',path)
-  # Persistent activity baseline is consumed by real app views, never background APIs.
+  # Rolling 24-hour history is detailed, linked, read-only and never consumed by visits.
   activity_app=doc/'activity-test';shutil.copytree(ROOT,activity_app,ignore=shutil.ignore_patterns('.git','config.php','state.php','layout.php','lock.php','.artifacts','__pycache__'))
   (activity_app/'config.php').write_text("<?php return ['data'=>"+json.dumps(str(pathlib.Path(temp)/'data-activity'))+'];')
   activity_base=f'http://127.0.0.1:{port}/activity-test/'
   viewer=Client(activity_base)
   viewer.post('setup',{'name':'Viewer','username':'viewer','password':'abcdefgh','siteName':'Activity','registration':'open'},201)
-  check(b'Ab jetzt merken' in viewer.request('index.php')[1],'First HTML visit initializes activity baseline')
+  check('Änderungen der letzten 24 Stunden'.encode() in viewer.request('index.php')[1],'Homepage uses a rolling 24-hour window immediately')
   actor=Client(activity_base);actor.post('register',{'name':'Neue <script>Person</script>','username':'actor','password':'abcdefgh'},201)
   activity_list=actor.post('saveList',{'name':'Ideas','occasion':'Anderes'},201)['id']
-  for i in range(5):actor.post('saveWish',{'listId':activity_list,'title':'New '+str(i)},201)
+  activity_wishes=[actor.post('saveWish',{'listId':activity_list,'title':'New '+str(i)},201)['id'] for i in range(5)]
+  activity_manifest=data_directory(activity_app/'storage')/'manifest.json'
+  before_activity_read=activity_manifest.read_bytes()
   viewer.get('state');viewer.get('session')
   code,html,_=viewer.request('index.php')
-  check(code==200 and '5 Wünsche hinzugefügt'.encode() in html and b'Hat sich registriert.' in html,'Homepage groups new registration and five wishes since previous interaction')
+  check(code==200 and html.count(b'Wunsch hinzugef')==5 and b'Hat sich registriert.' in html,'Homepage lists registration and each new wish individually')
+  for i,wish_id in enumerate(activity_wishes):
+   check(('page=list&amp;id='+activity_list+'#reservation-'+wish_id).encode() in html and ('New '+str(i)).encode() in html,'Activity links directly to each added wish')
   check(b'Neue &lt;script&gt;Person&lt;/script&gt;' in html and b'<script>Person</script>' not in html,'Activity names are escaped')
-  check(b'keine neuen' in viewer.request('index.php')[1],'Next visit uses advanced baseline')
-  actor.post('saveWish',{'listId':activity_list,'title':'After logout'},201)
-  viewer.post('logout',{});viewer=Client(activity_base);viewer.post('login',{'username':'viewer','password':'abcdefgh'})
-  check('1 Wunsch hinzugefügt'.encode() in viewer.request('index.php')[1],'Baseline persists across logout and new session')
-  actor.post('saveWish',{'listId':activity_list,'title':'After invalid link'},201)
-  check(viewer.request('index.php?page=list&id='+'f'*32)[0]==404,'Invalid list link fails normally')
-  check('1 Wunsch hinzugefügt'.encode() in viewer.request('index.php')[1],'Invalid list request never consumes activity')
-  actor.post('saveWish',{'listId':activity_list,'title':'After interaction'},201)
+  check(viewer.request('index.php')[1].count(b'Wunsch hinzugef')==5,'Refreshing does not consume the 24-hour history')
   viewer.request('index.php?page=list&id='+activity_list)
-  check(b'keine neuen' in viewer.request('index.php')[1],'A list visit also advances last user interaction')
-  viewer.post('reserve',{'id':actor.get('state')[1]['data']['wishes'][0]['id']})
-  actor.request('index.php')
-  check(b'keine neuen' in actor.request('index.php')[1],'Private reservation has no public activity event')
+  check(viewer.request('index.php')[1].count(b'Wunsch hinzugef')==5,'Visiting a list does not consume history')
+  check(activity_manifest.read_bytes()==before_activity_read,'Activity and ordinary views never advance or write a visit cursor')
+  actor.post('saveWish',{'id':activity_wishes[0],'listId':activity_list,'title':'Changed <script>wish</script>','price':'12,34','quantity':'2','description':'New description'})
+  code,html,_=viewer.request('index.php')
+  check('Preis: ohne Preis → 12,34 €'.encode() in html and 'Menge: 1 Stück → 2 Stück'.encode() in html,'Activity shows precise changed values')
+  check(b'Changed &lt;script&gt;wish&lt;/script&gt;' in html and b'<script>wish</script>' not in html,'Titles and changed values are escaped')
+  viewer.post('logout',{});viewer=Client(activity_base);viewer.post('login',{'username':'viewer','password':'abcdefgh'})
+  check(b'Changed &lt;script&gt;' in viewer.request('index.php')[1],'Re-login still shows the same rolling history')
+  check(viewer.request('index.php?page=list&id='+'f'*32)[0]==404,'Invalid list link fails normally')
+  check(b'Changed &lt;script&gt;' in viewer.request('index.php')[1],'Invalid link does not alter history')
+  actor.post('deleteWish',{'id':activity_wishes[1],'confirm':'yes'})
+  code,html,_=viewer.request('index.php')
+  check(b'Wunsch gel' in html and ('#reservation-'+activity_wishes[1]).encode() not in html,'Removed wish has historical title without a dead wish link')
+  actor_before=actor.request('index.php')[1]
+  viewer.post('reserve',{'id':activity_wishes[0]})
+  check(actor.request('index.php')[1]==actor_before,'Private reservation never adds public activity')
   # Operator registration override is enforced server-side.
   (doc/'config.php').write_text("<?php return ['data'=>"+json.dumps(str(pathlib.Path(temp)/'data-root'))+",'registration'=>'closed'];")
   closed=Client(f'http://127.0.0.1:{port}/')

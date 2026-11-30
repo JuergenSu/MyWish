@@ -163,16 +163,9 @@ final class App
             return ['installed'=>true,'siteName'=>$s['settings']['siteName'], 'user'=>self::publicUser($u), 'lists'=>$lists, 'wishes'=>$wishes, 'reservationSummary'=>array_values($summary)];
         });
     }
-    public function activityForVisit(): array
+    public function recentActivity(): array
     {
-        return $this->store->transaction(function(&$s) {
-            $user=self::user($s);$cursor=$user['activityCursor'] ?? null;
-            $feed=Activity::since($s,$user['id'],$cursor);
-            foreach ($s['users'] as &$row) {
-                if ($row['id']===$user['id']) { $row['activityCursor']=$feed['sequence'];break; }
-            }unset($row);
-            return $feed;
-        });
+        return $this->store->read(fn(&$s)=>Activity::recent($s,self::user($s)['id']));
     }
     public function statistics(): array
     {

@@ -1873,3 +1873,29 @@ legend {
 .activity-list > li + li {
   margin-top: 16px;
 }
+.recent-activity .activity-list {
+  padding: 0;
+  list-style: none;
+  margin-top: 20px;
+}
+.activity-entry + .activity-entry {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.activity-meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 6px;
+}
+.activity-meta time {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.activity-changes {
+  margin-top: 8px;
+}
+.recent-activity .field-help {
+  margin-top: 4px;
+}
