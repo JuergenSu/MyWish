@@ -56,7 +56,7 @@ fs.mkdirSync(artifacts, { recursive: true });
       storageState: await sourcePage.context().storageState(),
     });
     const page = await auditContext.newPage();
-    // Freeze the actual rendered report: another homepage GET consumes the cursor.
+    // Freeze the actual rendered report for consistent screenshots.
     if (name === "recent-activity") {
       const html = await sourcePage.content();
       await page.route(sourcePage.url(), (route) =>
@@ -497,6 +497,11 @@ fs.mkdirSync(artifacts, { recursive: true });
       .getByRole("link", { name: "Meine Reservierungen", exact: true })
       .click();
     assert.equal(await gift.locator(".wish-card").count(), 1);
+    assert.equal(
+      await gift.locator(".recipient-reservations[open]").count(),
+      0,
+    );
+    await gift.locator(".recipient-reservations > summary").first().click();
     const estimatedBudget = await gift.locator(".budget-total").innerText();
     assert.equal(
       await gift
@@ -657,7 +662,7 @@ fs.mkdirSync(artifacts, { recursive: true });
       assert.ok(result.ok, JSON.stringify(result));
       return result.data;
     }
-    await page.goto(base); // Baseline for the returning user.
+    await page.goto(base);
     const recipient = await browser.newContext();
     await api(recipient, "register", {
       name: "Bea",
@@ -691,6 +696,11 @@ fs.mkdirSync(artifacts, { recursive: true });
     }
     await gift.goto(base + "?page=reservations");
     assert.equal(await gift.locator(".recipient-reservations").count(), 2);
+    assert.equal(
+      await gift.locator(".recipient-reservations[open]").count(),
+      0,
+    );
+    await audit(gift, "reservation-collapsed");
     const antoniaGroup = gift.locator(".recipient-reservations").filter({
       has: gift.getByRole("heading", { name: "Für Antonia", exact: true }),
     });
@@ -704,6 +714,17 @@ fs.mkdirSync(artifacts, { recursive: true });
       budgetTexts.some((text) => text.includes("50,00 €")) &&
         budgetTexts.some((text) => text.includes("15,00 €")),
     );
+    await gift
+      .locator(".budget-person")
+      .filter({
+        has: gift.getByRole("link", { name: "Für Antonia", exact: true }),
+      })
+      .getByRole("link")
+      .click();
+    await antoniaGroup
+      .locator(".wish-card")
+      .first()
+      .waitFor({ state: "visible" });
     await antoniaGroup
       .locator(".wish-card")
       .first()
@@ -728,6 +749,8 @@ fs.mkdirSync(artifacts, { recursive: true });
       [antoniaGroup, 1, "Geburtstag"],
       [beaGroup, 0, "Ostern"],
     ]) {
+      if (!(await group.evaluate((element) => element.open)))
+        await group.locator(":scope > summary").click();
       const card = group.locator(".wish-card").nth(index);
       assert.equal(
         await card.getByLabel("Kategorie", { exact: true }).inputValue(),
@@ -769,17 +792,42 @@ fs.mkdirSync(artifacts, { recursive: true });
     const activity = page.locator(".recent-activity");
     assert.match(await activity.innerText(), /Bea/);
     assert.match(await activity.innerText(), /Hat sich registriert/);
-    assert.match(await activity.innerText(), /1 Wunsch hinzugefügt/);
+    assert.match(await activity.innerText(), /Wunsch hinzugefügt/);
     assert.doesNotMatch(
       await activity.innerText(),
       /Kaufpreis|gekauft|reserviert/,
     );
-    await audit(page, "recent-activity");
-    await page.reload();
-    assert.match(
-      await page.locator(".recent-activity").innerText(),
-      /keine neuen Änderungen/,
+    assert.equal(
+      await activity
+        .getByRole("link", { name: "Geschenk 15", exact: true })
+        .count(),
+      1,
     );
+    const beaWishLink = await activity
+      .getByRole("link", { name: "Geschenk 15", exact: true })
+      .getAttribute("href");
+    assert.match(beaWishLink, /page=list.*#reservation-/);
+    const beaWishId = beaWishLink.split("#reservation-")[1];
+    await api(recipient, "saveWish", {
+      id: beaWishId,
+      listId: beaList.id,
+      title: "Geschenk 15",
+      price: "17,50",
+      quantity: "1",
+    });
+    await page.reload();
+    assert.match(await activity.innerText(), /Preis: 15,00 € → 17,50 €/);
+    await audit(page, "recent-activity");
+    await activity
+      .getByRole("link", { name: "Geschenk 15", exact: true })
+      .first()
+      .click();
+    assert.match(page.url(), new RegExp("#reservation-" + beaWishId + "$"));
+    await page
+      .locator("#reservation-" + beaWishId)
+      .waitFor({ state: "visible" });
+    await page.goto(base);
+    assert.match(await activity.innerText(), /Preis: 15,00 € → 17,50 €/);
     const publicNoticeContext = await browser.newContext();
     const publicNoticePage = await publicNoticeContext.newPage();
     for (const [viewer, path, role] of [

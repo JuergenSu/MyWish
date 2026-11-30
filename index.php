@@ -75,15 +75,15 @@ if ($page==='list' && $state) {
 }
 $pageTitle=$titleList!==null ? 'myWish - '.$titleList['name'].' von '.$titleList['ownerName'] : $siteName.' · Wünsche verbinden';
 $recentActivity=null;
-if ($state && $_SERVER['REQUEST_METHOD']==='GET' && in_array($page,['home','list','reservations','account'],true) && ($page!=='list' || $titleList!==null)) {
-    try { $recentActivity=$app->activityForVisit(); }
+if ($state && $_SERVER['REQUEST_METHOD']==='GET' && $page==='home') {
+    try { $recentActivity=$app->recentActivity(); }
     catch (Throwable $ex) { [$status,$error]=safeError($ex);http_response_code($status);$page='error'; }
 }
 $flash=$_SESSION['flash'] ?? ''; unset($_SESSION['flash']);
 ?>
 <!doctype html>
 <html lang="de">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#635bdb"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="<?= e($siteName) ?>"><title><?= e($pageTitle) ?></title><link rel="icon" href="<?= e($base) ?>/assets/favicon.svg" type="image/svg+xml"><link rel="manifest" href="<?= e($base) ?>/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="<?= e($base) ?>/assets/icons/apple-touch-icon.png"><link rel="stylesheet" href="<?= e($base) ?>/assets/css/app.css?v=reservation-notice"><script src="<?= e($base) ?>/assets/js/app.js?v=reservation-notice" defer></script><script src="<?= e($base) ?>/assets/js/install.js" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#635bdb"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="<?= e($siteName) ?>"><title><?= e($pageTitle) ?></title><link rel="icon" href="<?= e($base) ?>/assets/favicon.svg" type="image/svg+xml"><link rel="manifest" href="<?= e($base) ?>/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="<?= e($base) ?>/assets/icons/apple-touch-icon.png"><link rel="stylesheet" href="<?= e($base) ?>/assets/css/app.css?v=activity-24-hours"><script src="<?= e($base) ?>/assets/js/app.js?v=reservation-notice" defer></script><script src="<?= e($base) ?>/assets/js/install.js" defer></script></head>
 <body>
 <a class="skip" href="#main">Zum Inhalt</a>
 <?php if ($settings): ?>
@@ -129,14 +129,21 @@ if (in_array($page,['setup','login','register'],true)):
 <form method="get" class="search" role="search"><label class="sr-only" for="search">Listen oder Personen suchen</label><?= icon('search') ?><input id="search" name="q" type="search" maxlength="160" placeholder="Nach Listen oder Personen suchen …" value="<?= e($q) ?>"><button type="submit" class="button quiet">Suchen</button><?php if ($q): ?><a href="<?= e(url()) ?>">Zurücksetzen</a><?php endif ?></form>
 <section class="list-section"><div class="section-heading"><h2>Meine Listen <span class="count"><?= count($mine) ?></span></h2><span class="muted">Deine Wünsche, deine Vorfreude</span></div><div class="card-grid"><?php foreach ($mine as $l) { listCard($l,true); } ?><?php if (!$mine): ?><a class="new-card" href="<?= e(url('page=editList')) ?>"><span class="circle-plus"><?= icon('plus') ?></span><strong><?= $q ? 'Keine passende eigene Liste' : 'Deine erste Wunschliste' ?></strong><span>Ein Anlass, viele kleine Glücksmomente.</span></a><?php endif ?></div></section>
 <section class="list-section"><div class="section-heading"><h2>Freude schenken <span class="count"><?= count($others) ?></span></h2><span class="muted">Entdecke die Wünsche der anderen</span></div><div class="card-grid"><?php foreach ($others as $l) { listCard($l,false); } ?></div><?php if (!$others): ?><?= emptyState('Noch ganz viel Platz für Vorfreude',$q ? 'Keine Liste passt zu deiner Suche.' : 'Sobald andere ihre Listen erstellen, findest du sie hier. Alle angemeldeten Nutzer sehen jede Liste.') ?><?php endif ?></section>
-<?php if ($recentActivity!==null): ?><section class="panel recent-activity" aria-labelledby="recent-heading"><h2 id="recent-heading">Neu seit deinem letzten Besuch</h2>
-<?php if ($recentActivity['firstVisit']): ?><p>Ab jetzt merken wir uns deinen Besuch. Bei deinem nächsten Aufruf siehst du hier die neuen Änderungen anderer Personen.</p>
-<?php elseif (!$recentActivity['entries']): ?><p><?= $recentActivity['truncated'] ? 'In der verfügbaren Übersicht gibt es keine weiteren Änderungen anderer Personen.' : 'Seit deinem letzten Besuch gibt es keine neuen Änderungen von anderen Personen.' ?></p>
+<?php if ($recentActivity!==null): ?><section class="panel recent-activity" aria-labelledby="recent-heading"><h2 id="recent-heading">Änderungen der letzten 24 Stunden</h2>
+<p class="muted">Neue und geänderte Listen und Wünsche anderer Personen, mit direkten Links.</p>
+<?php if (!$recentActivity['entries']): ?><p>In den letzten 24 Stunden gibt es keine gespeicherten Änderungen anderer Personen.</p>
 <?php else: ?><ul class="activity-list">
-<?php foreach ($recentActivity['entries'] as $person): ?><li><strong><?= e($person['name']) ?></strong><ul>
-<?php foreach ($person['counts'] as $type=>$count): ?><li><?= e(activityDescription($type,$count)) ?></li><?php endforeach ?>
-</ul></li><?php endforeach ?></ul><?php endif ?>
-<?php if ($recentActivity['truncated']): ?><p class="field-help">Ein Teil der älteren Änderungen ist nicht mehr verfügbar. Angezeigt werden die noch gespeicherten Einträge.</p><?php endif ?>
+<?php foreach ($recentActivity['entries'] as $event):
+    $d=$event['details'] ?? null;$isWish=str_starts_with($event['type'],'wish');$target=$event['target'];
+    $link=$target ? url('page=list&id='.$target['listId'].($target['wishId'] ? '#reservation-'.$target['wishId'] : '')) : null;
+    $subjectLink=$link && (!$isWish || $event['targetIsWish']); ?>
+<li class="activity-entry"><div class="activity-meta"><strong><?= e($event['name']) ?></strong><time datetime="<?= e($event['at']) ?>"><?= e(activityTime($event['at'])) ?></time></div>
+<p><?= e(activityDescription($event['type'])) ?><?php if ($d): ?>: <?php if ($subjectLink): ?><a href="<?= e($link) ?>"><?= e($d['title']) ?></a><?php else: ?><strong><?= e($d['title']) ?></strong><?php endif ?><?php endif ?></p>
+<?php if ($d && $isWish): ?><p class="field-help">Liste: <?php if ($target): ?><a href="<?= e(url('page=list&id='.$target['listId'])) ?>"><?= e($d['listTitle']) ?></a><?php else: ?><?= e($d['listTitle']) ?><?php endif ?></p><?php endif ?>
+<?php if ($d && $d['changes']): ?><ul class="activity-changes"><?php foreach ($d['changes'] as $field=>$change): ?><li><?= e(activityFieldLabel($field)) ?><?php if ($change===null): ?> geändert<?php else: ?>: <?= e(activityValue($field,$change['before'])) ?> → <?= e(activityValue($field,$change['after'])) ?><?php endif ?></li><?php endforeach ?></ul>
+<?php elseif (!$d && $event['type']!=='userRegistered'): ?><p class="field-help">Für diesen älteren Eintrag wurden noch keine Details gespeichert.</p><?php endif ?>
+</li><?php endforeach ?></ul><?php endif ?>
+<?php if ($recentActivity['limited']): ?><p class="field-help">Die Übersicht ist auf 500 gespeicherte Änderungen begrenzt. Weitere Änderungen können fehlen.</p><?php endif ?>
 </section><?php endif ?>
 <?php elseif ($page==='editList' && $state):
     $id=is_string($_GET['id'] ?? null) ? $_GET['id'] : '';
@@ -205,8 +212,9 @@ if (in_array($page,['setup','login','register'],true)):
 <section class="budget-category" data-category="<?= e($category) ?>"><h4><?= e($category) ?></h4><p class="budget-total"><?= e(number_format($budget['totalCents']/100,2,',','.')) ?> € verplant</p><p><?= $budget['reservationCount'] ?> <?= $budget['reservationCount']===1 ? 'Reservierung' : 'Reservierungen' ?><?php if ($budget['unpricedCount']): ?> · <?= $budget['unpricedCount'] ?> ohne Preis, noch nicht eingerechnet<?php endif ?></p><p class="purchase-progress"><?= $budget['purchasedCount'] ?> von <?= $budget['reservationCount'] ?> schon gekauft</p></section>
 <?php endforeach ?></article><?php endforeach ?></div></section>
 <?php endif ?>
-<?php foreach ($recipientGroups as $ownerId=>$group): ?>
-<details class="recipient-reservations" data-owner-id="<?= e($ownerId) ?>" aria-labelledby="recipient-heading-<?= e($ownerId) ?>" open><summary><h2 id="recipient-heading-<?= e($ownerId) ?>">Für <?= e($group['name']) ?></h2><span class="muted"><?= count($group['wishes']) ?> <?= count($group['wishes'])===1 ? 'Reservierung' : 'Reservierungen' ?></span></summary>
+<?php foreach ($recipientGroups as $ownerId=>$group):
+    $showError=$_SERVER['REQUEST_METHOD']==='POST' && $error!=='' && in_array($form['id'] ?? '',array_column($group['wishes'],'id'),true); ?>
+<details class="recipient-reservations" data-owner-id="<?= e($ownerId) ?>" aria-labelledby="recipient-heading-<?= e($ownerId) ?>"<?= $showError ? ' open' : '' ?>><summary><h2 id="recipient-heading-<?= e($ownerId) ?>">Für <?= e($group['name']) ?></h2><span class="muted"><?= count($group['wishes']) ?> <?= count($group['wishes'])===1 ? 'Reservierung' : 'Reservierungen' ?></span></summary>
 <div id="recipient-<?= e($ownerId) ?>" class="card-grid wish-grid"><?php foreach ($group['wishes'] as $w) { $l=App::find($state['lists'],$w['listId']);wishCard($w,$l,false,true); } ?></div></details>
 <?php endforeach ?>
 <?php if (!$reserved): ?><?= emptyState('Noch kein Geschenk ins Auge gefasst?','Entdecke die Listen deiner Lieblingsmenschen und reserviere eine Einheit eines Wunsches.') ?><div class="center"><a class="button primary" href="<?= e(url()) ?>">Wunschlisten entdecken</a></div><?php endif ?>

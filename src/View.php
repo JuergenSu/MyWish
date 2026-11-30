@@ -88,13 +88,31 @@ function shareControl(array $list): string
     return '<details class="share-control"><summary class="button secondary">'.icon('share').'Teilen<span class="sr-only">: '.e($list['name']).'</span></summary><div class="share-panel"><label>Öffentlicher Link<input class="share-url" type="text" readonly value="'.e($link).'" aria-label="Öffentlicher Link für '.e($list['name']).'"></label><div class="share-buttons"><button type="button" class="button primary" data-share-button data-share-title="'.e($list['name']).'" hidden>Link teilen</button><a class="button secondary" href="'.e($link).'">Liste öffnen</a></div><p class="field-help">Jeder mit diesem Link kann die Liste ohne Anmeldung ansehen. Zum Reservieren ist ein Konto nötig.</p><p class="share-feedback field-help" role="status" hidden></p></div></details>';
 }
 
-function activityDescription(string $type,int $count): string
+function activityDescription(string $type): string
 {
-    if ($type==='userRegistered') { return 'Hat sich registriert.'; }
-    $texts=[
-        'listAdded'=>['Liste hinzugefügt','Listen hinzugefügt'], 'listUpdated'=>['Liste geändert','Listen geändert'],
-        'listRemoved'=>['Liste gelöscht','Listen gelöscht'], 'wishAdded'=>['Wunsch hinzugefügt','Wünsche hinzugefügt'],
-        'wishUpdated'=>['Wunsch geändert','Wünsche geändert'], 'wishRemoved'=>['Wunsch gelöscht','Wünsche gelöscht'],
-    ];
-    return $count.' '.$texts[$type][$count===1 ? 0 : 1].'.';
+    return match ($type) {
+        'userRegistered'=>'Hat sich registriert.',
+        'listAdded'=>'Liste hinzugefügt', 'listUpdated'=>'Liste geändert', 'listRemoved'=>'Liste gelöscht',
+        'wishAdded'=>'Wunsch hinzugefügt', 'wishUpdated'=>'Wunsch geändert', 'wishRemoved'=>'Wunsch gelöscht',
+    };
+}
+function activityTime(string $iso): string
+{
+    return (new DateTimeImmutable($iso))->setTimezone(new DateTimeZone('Europe/Berlin'))->format('d.m.Y H:i');
+}
+function activityFieldLabel(string $field): string
+{
+    return match ($field) {
+        'title'=>'Titel', 'name'=>'Listenname', 'description'=>'Beschreibung', 'occasion'=>'Anlass',
+        'eventDate'=>'Datum', 'cover'=>'Coverfarbe', 'image'=>'Bild', 'productUrl'=>'Produktlink',
+        'priceCents'=>'Preis', 'currency'=>'Währung', 'quantity'=>'Menge', 'listId'=>'Liste', 'ownerUserId'=>'Besitzer',
+    };
+}
+function activityValue(string $field,mixed $value): string
+{
+    if ($field==='priceCents') { return $value===null ? 'ohne Preis' : number_format($value/100,2,',','.').' €'; }
+    if ($field==='quantity') { return $value.' Stück'; }
+    if ($field==='cover') { return ['lavender'=>'Lavendel','peach'=>'Pfirsich','mint'=>'Minze','sky'=>'Himmel'][$value] ?? $value; }
+    if ($field==='eventDate') { return $value==='' ? 'kein Datum' : (preg_match('/^\d{4}-\d{2}-\d{2}$/D',$value) ? dateDE($value) : $value); }
+    return $value==='' ? 'leer' : (string)$value;
 }
