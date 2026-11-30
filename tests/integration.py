@@ -65,6 +65,8 @@ def scenario(base):
  owner.post('reserve',{'id':wish},403)
  for bad in ['http://127.0.0.1','http://169.254.169.254','file:///etc/passwd','http://10.1.1.1']:
   owner.post('import',{'productUrl':bad},422)
+ code,activity_guest,_=guest.request('index.php?page=activity')
+ check(code==200 and b'Anmelden' in activity_guest and b'activity-entry' not in activity_guest,'Anonymous activity link requires login and exposes no feed')
  code,body,headers=guest.request('index.php?page=list&id='+a)
  check(code==200 and b'Anmelden' in body and b'Buch &lt;' not in body,'Guest cannot view lists')
  check(b'myWish - Geburtstag' not in body,'Private list name is not exposed in the login title')
@@ -230,6 +232,40 @@ def scenario(base):
  owner.post('deleteWish',{'id':multi,'confirm':'yes'})
  for u in users:
   data=u.get('state')[1]['data']; check(all(w['id']!=multi for w in data['wishes']),'Deleted wish disappears')
+ # Private deletion notices survive separately from articles, budgets and public history.
+ notice_list=owner.post('saveList',{'name':'Liste <script>notice</script>','occasion':'Anderes'},201)['id']
+ notice_title='Wunsch <img src=x onerror=alert(1)>'
+ notice_wish=owner.post('saveWish',{'listId':notice_list,'title':notice_title,'quantity':'2','price':'10'},201)['id']
+ second_notice_wish=owner.post('saveWish',{'listId':notice_list,'title':'Zweiter gelöschter Wunsch','price':'20'},201)['id']
+ owner.post('saveWish',{'listId':notice_list,'title':'Nicht reserviert'},201)
+ users[0].post('reserve',{'id':notice_wish});users[1].post('reserve',{'id':notice_wish})
+ users[0].post('reserve',{'id':second_notice_wish})
+ users[0].post('saveReservationDetails',{'id':notice_wish,'category':'Ostern','purchasePrice':'7,50','purchased':True})
+ budget_before=users[0].get('state')[1]['data']['reservationSummary'][0]['totalCents']
+ owner.post('deleteWish',{'id':notice_wish,'confirm':'yes'})
+ notice_data=users[0].get('state')[1]['data']
+ notice=next(n for n in notice_data['reservationNotices'] if n['wishTitle']==notice_title)
+ check(notice_data['reservationSummary'][0]['totalCents']==budget_before-750,'Deleted purchased wish no longer contributes to budget')
+ check(notice['ownerName']=='Antonia' and notice['listTitle']=='Liste <script>notice</script>','Private notice contains deletion context')
+ check(notice['id'] not in json.dumps(owner.get('state')[1]['data']) and notice['id'] not in json.dumps(users[2].get('state')[1]['data']),'Owner and uninvolved people cannot see private notices')
+ check(b'class="notice reservation-notice deletion-notice"' not in guest.request('index.php?page=share&id='+notice_list)[1],'Public list never shows private warnings')
+ guest.post('dismissReservationNotice',{'id':notice['id']},401)
+ owner.post('dismissReservationNotice',{'id':notice['id']},404)
+ users[1].post('dismissReservationNotice',{'id':notice['id'],'userId':notice_data['user']['id']},404)
+ users[0].post('dismissReservationNotice',{'id':notice['id']},403,token='wrong')
+ check(users[0].request('api/index.php?action=dismissReservationNotice&id='+notice['id'])[0]==405,'Acknowledgment requires POST')
+ code,notice_html,_=users[0].request('index.php?page=reservations')
+ check(code==200 and b'Wunsch &lt;img' in notice_html and b'Liste &lt;script&gt;notice&lt;/script&gt;' in notice_html and b'<img src=x' not in notice_html,'Reservation warning escapes deleted titles')
+ other_notice=next(n for n in users[1].get('state')[1]['data']['reservationNotices'] if n['wishTitle']==notice_title)
+ users[0].post('logout',{});users[0].post('login',{'username':'giver0','password':'abcdefgh'})
+ check(any(n['id']==notice['id'] for n in users[0].get('state')[1]['data']['reservationNotices']),'Warning survives logout and new login')
+ payload={'action':'dismissReservationNotice','id':notice['id'],'csrf':users[0].csrf}
+ code,notice_html,_=users[0].request('index.php?page=reservations',urllib.parse.urlencode(payload).encode(),{'Content-Type':'application/x-www-form-urlencoded'})
+ check(code==200 and b'Hinweis best' in notice_html and notice['id'].encode() not in notice_html,'Native acknowledgment returns to reservations and removes only chosen warning')
+ check(any(n['id']==other_notice['id'] for n in users[1].get('state')[1]['data']['reservationNotices']),'Other recipient retains independent warning')
+ owner.post('deleteList',{'id':notice_list,'confirm':'yes'})
+ check(any(n['wishTitle']=='Zweiter gelöschter Wunsch' for n in users[0].get('state')[1]['data']['reservationNotices']),'Deleting an entire list also notifies reserving people')
+ check(all(n['wishTitle']!='Nicht reserviert' for n in users[0].get('state')[1]['data']['reservationNotices']),'Unreserved deletions produce no warning')
  private=data_directory(doc/urllib.parse.urlparse(base).path.strip('/')/'storage')
  manifest=json.loads((private/'manifest.json').read_text())
  code,body,_=guest.request('storage/layout.php');check(code==404 and str(private).encode() not in body,'Protected locator does not expose the private data path')
@@ -357,36 +393,38 @@ with tempfile.TemporaryDirectory(prefix='mywish-http-') as temp:
   activity_base=f'http://127.0.0.1:{port}/activity-test/'
   viewer=Client(activity_base)
   viewer.post('setup',{'name':'Viewer','username':'viewer','password':'abcdefgh','siteName':'Activity','registration':'open'},201)
-  check('Änderungen der letzten 24 Stunden'.encode() in viewer.request('index.php')[1],'Homepage uses a rolling 24-hour window immediately')
+  home=viewer.request('index.php')[1]
+  check(b'class="panel recent-activity"' not in home and b'page=activity' in home,'Homepage links to the activity page instead of rendering its feed')
+  check('Änderungen der letzten 24 Stunden'.encode() in viewer.request('index.php?page=activity')[1],'Activity page uses a rolling 24-hour window immediately')
   actor=Client(activity_base);actor.post('register',{'name':'Neue <script>Person</script>','username':'actor','password':'abcdefgh'},201)
   activity_list=actor.post('saveList',{'name':'Ideas','occasion':'Anderes'},201)['id']
   activity_wishes=[actor.post('saveWish',{'listId':activity_list,'title':'New '+str(i)},201)['id'] for i in range(5)]
   activity_manifest=data_directory(activity_app/'storage')/'manifest.json'
   before_activity_read=activity_manifest.read_bytes()
   viewer.get('state');viewer.get('session')
-  code,html,_=viewer.request('index.php')
-  check(code==200 and html.count(b'Wunsch hinzugef')==5 and b'Hat sich registriert.' in html,'Homepage lists registration and each new wish individually')
+  code,html,_=viewer.request('index.php?page=activity')
+  check(code==200 and html.count(b'Wunsch hinzugef')==5 and b'Hat sich registriert.' in html,'Activity page lists registration and each new wish individually')
   for i,wish_id in enumerate(activity_wishes):
    check(('page=list&amp;id='+activity_list+'#reservation-'+wish_id).encode() in html and ('New '+str(i)).encode() in html,'Activity links directly to each added wish')
   check(b'Neue &lt;script&gt;Person&lt;/script&gt;' in html and b'<script>Person</script>' not in html,'Activity names are escaped')
-  check(viewer.request('index.php')[1].count(b'Wunsch hinzugef')==5,'Refreshing does not consume the 24-hour history')
+  check(viewer.request('index.php?page=activity')[1].count(b'Wunsch hinzugef')==5,'Refreshing does not consume the 24-hour history')
   viewer.request('index.php?page=list&id='+activity_list)
-  check(viewer.request('index.php')[1].count(b'Wunsch hinzugef')==5,'Visiting a list does not consume history')
+  check(viewer.request('index.php?page=activity')[1].count(b'Wunsch hinzugef')==5,'Visiting a list does not consume history')
   check(activity_manifest.read_bytes()==before_activity_read,'Activity and ordinary views never advance or write a visit cursor')
   actor.post('saveWish',{'id':activity_wishes[0],'listId':activity_list,'title':'Changed <script>wish</script>','price':'12,34','quantity':'2','description':'New description'})
-  code,html,_=viewer.request('index.php')
+  code,html,_=viewer.request('index.php?page=activity')
   check('Preis: ohne Preis → 12,34 €'.encode() in html and 'Menge: 1 Stück → 2 Stück'.encode() in html,'Activity shows precise changed values')
   check(b'Changed &lt;script&gt;wish&lt;/script&gt;' in html and b'<script>wish</script>' not in html,'Titles and changed values are escaped')
   viewer.post('logout',{});viewer=Client(activity_base);viewer.post('login',{'username':'viewer','password':'abcdefgh'})
-  check(b'Changed &lt;script&gt;' in viewer.request('index.php')[1],'Re-login still shows the same rolling history')
+  check(b'Changed &lt;script&gt;' in viewer.request('index.php?page=activity')[1],'Re-login still shows the same rolling history')
   check(viewer.request('index.php?page=list&id='+'f'*32)[0]==404,'Invalid list link fails normally')
-  check(b'Changed &lt;script&gt;' in viewer.request('index.php')[1],'Invalid link does not alter history')
+  check(b'Changed &lt;script&gt;' in viewer.request('index.php?page=activity')[1],'Invalid link does not alter history')
   actor.post('deleteWish',{'id':activity_wishes[1],'confirm':'yes'})
-  code,html,_=viewer.request('index.php')
+  code,html,_=viewer.request('index.php?page=activity')
   check(b'Wunsch gel' in html and ('#reservation-'+activity_wishes[1]).encode() not in html,'Removed wish has historical title without a dead wish link')
-  actor_before=actor.request('index.php')[1]
+  actor_before=actor.request('index.php?page=activity')[1]
   viewer.post('reserve',{'id':activity_wishes[0]})
-  check(actor.request('index.php')[1]==actor_before,'Private reservation never adds public activity')
+  check(actor.request('index.php?page=activity')[1]==actor_before,'Private reservation never adds public activity')
   # Operator registration override is enforced server-side.
   (doc/'config.php').write_text("<?php return ['data'=>"+json.dumps(str(pathlib.Path(temp)/'data-root'))+",'registration'=>'closed'];")
   closed=Client(f'http://127.0.0.1:{port}/')

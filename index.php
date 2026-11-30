@@ -30,6 +30,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
                 'saveList'=>'page=list&id='.$result['id'],
                 'saveWish','deleteWish','reserve','unreserve'=>'page=list&id='.$result['listId'],
                 'saveReservationPrice'=>'page=reservations',
+                'dismissReservationNotice'=>'page=reservations',
                 'setReservationPurchased','saveReservationCategory','saveReservationDetails'=>'page=reservations#reservation-'.$result['id'],
                 'account','unlinkGoogle'=>'page=account',
                 default=>'',
@@ -73,9 +74,9 @@ if ($page==='list' && $state) {
     }
     if ($titleList===null) { $page='error';$error='Die Liste wurde nicht gefunden.';http_response_code(404); }
 }
-$pageTitle=$titleList!==null ? 'myWish - '.$titleList['name'].' von '.$titleList['ownerName'] : $siteName.' · Wünsche verbinden';
+$pageTitle=$titleList!==null ? 'myWish - '.$titleList['name'].' von '.$titleList['ownerName'] : ($page==='activity' ? $siteName.' · Änderungen der letzten 24 Stunden' : $siteName.' · Wünsche verbinden');
 $recentActivity=null;
-if ($state && $_SERVER['REQUEST_METHOD']==='GET' && $page==='home') {
+if ($state && $_SERVER['REQUEST_METHOD']==='GET' && $page==='activity') {
     try { $recentActivity=$app->recentActivity(); }
     catch (Throwable $ex) { [$status,$error]=safeError($ex);http_response_code($status);$page='error'; }
 }
@@ -83,7 +84,7 @@ $flash=$_SESSION['flash'] ?? ''; unset($_SESSION['flash']);
 ?>
 <!doctype html>
 <html lang="de">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#635bdb"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="<?= e($siteName) ?>"><title><?= e($pageTitle) ?></title><link rel="icon" href="<?= e($base) ?>/assets/favicon.svg" type="image/svg+xml"><link rel="manifest" href="<?= e($base) ?>/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="<?= e($base) ?>/assets/icons/apple-touch-icon.png"><link rel="stylesheet" href="<?= e($base) ?>/assets/css/app.css?v=activity-show-more"><script src="<?= e($base) ?>/assets/js/app.js?v=reservation-notice" defer></script><script src="<?= e($base) ?>/assets/js/install.js" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#635bdb"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="<?= e($siteName) ?>"><title><?= e($pageTitle) ?></title><link rel="icon" href="<?= e($base) ?>/assets/favicon.svg" type="image/svg+xml"><link rel="manifest" href="<?= e($base) ?>/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="<?= e($base) ?>/assets/icons/apple-touch-icon.png"><link rel="stylesheet" href="<?= e($base) ?>/assets/css/app.css?v=deletion-notices"><script src="<?= e($base) ?>/assets/js/app.js?v=reservation-notice" defer></script><script src="<?= e($base) ?>/assets/js/install.js" defer></script></head>
 <body>
 <a class="skip" href="#main">Zum Inhalt</a>
 <?php if ($settings): ?>
@@ -92,7 +93,7 @@ $flash=$_SESSION['flash'] ?? ''; unset($_SESSION['flash']);
 </aside>
 <?php endif ?>
 <header class="header"><div class="shell header-inner"><a class="brand" href="<?= e(url()) ?>"><span class="brand-icon"><?= icon('gift') ?></span><?= e($siteName) ?><span class="brand-dot">.</span></a>
-<?php if ($user): ?><nav aria-label="Hauptnavigation"><a <?= in_array($page,['home','list','editList','wish'],true) ? 'aria-current="page"' : '' ?> href="<?= e(url()) ?>"><?= icon('grid') ?><span>Alle Listen</span></a><a <?= $page==='reservations' ? 'aria-current="page"' : '' ?> href="<?= e(url('page=reservations')) ?>"><?= icon('heart') ?><span>Meine Reservierungen</span></a></nav><a class="profile" aria-label="Mein Konto: <?= e($user['name']) ?>" href="<?= e(url('page=account')) ?>"><?= e(initials($user['name'])) ?></a>
+<?php if ($user): ?><nav aria-label="Hauptnavigation"><a <?= in_array($page,['home','list','editList','wish'],true) ? 'aria-current="page"' : '' ?> href="<?= e(url()) ?>"><?= icon('grid') ?><span>Alle Listen</span></a><a <?= $page==='activity' ? 'aria-current="page"' : '' ?> href="<?= e(url('page=activity')) ?>"><?= icon('spark') ?><span>Änderungen</span></a><a <?= $page==='reservations' ? 'aria-current="page"' : '' ?> href="<?= e(url('page=reservations')) ?>"><?= icon('heart') ?><span>Meine Reservierungen</span></a></nav><a class="profile" aria-label="Mein Konto: <?= e($user['name']) ?>" href="<?= e(url('page=account')) ?>"><?= e(initials($user['name'])) ?></a>
 <?php else: ?><span class="header-note">Kleine Wünsche. Große Freude.</span><?php endif ?></div></header>
 <main id="main" class="shell main" tabindex="-1">
 <?php if ($flash): ?><div class="notice success" role="status"><?= icon('check') ?><span><?= e($flash) ?></span></div><?php endif ?>
@@ -129,7 +130,9 @@ if (in_array($page,['setup','login','register'],true)):
 <form method="get" class="search" role="search"><label class="sr-only" for="search">Listen oder Personen suchen</label><?= icon('search') ?><input id="search" name="q" type="search" maxlength="160" placeholder="Nach Listen oder Personen suchen …" value="<?= e($q) ?>"><button type="submit" class="button quiet">Suchen</button><?php if ($q): ?><a href="<?= e(url()) ?>">Zurücksetzen</a><?php endif ?></form>
 <section class="list-section"><div class="section-heading"><h2>Meine Listen <span class="count"><?= count($mine) ?></span></h2><span class="muted">Deine Wünsche, deine Vorfreude</span></div><div class="card-grid"><?php foreach ($mine as $l) { listCard($l,true); } ?><?php if (!$mine): ?><a class="new-card" href="<?= e(url('page=editList')) ?>"><span class="circle-plus"><?= icon('plus') ?></span><strong><?= $q ? 'Keine passende eigene Liste' : 'Deine erste Wunschliste' ?></strong><span>Ein Anlass, viele kleine Glücksmomente.</span></a><?php endif ?></div></section>
 <section class="list-section"><div class="section-heading"><h2>Freude schenken <span class="count"><?= count($others) ?></span></h2><span class="muted">Entdecke die Wünsche der anderen</span></div><div class="card-grid"><?php foreach ($others as $l) { listCard($l,false); } ?></div><?php if (!$others): ?><?= emptyState('Noch ganz viel Platz für Vorfreude',$q ? 'Keine Liste passt zu deiner Suche.' : 'Sobald andere ihre Listen erstellen, findest du sie hier. Alle angemeldeten Nutzer sehen jede Liste.') ?><?php endif ?></section>
-<?php if ($recentActivity!==null): ?><section class="panel recent-activity" aria-labelledby="recent-heading"><h2 id="recent-heading">Änderungen der letzten 24 Stunden</h2>
+<?php elseif ($page==='activity' && $state && $recentActivity!==null): ?>
+<div class="page-heading"><div><span class="eyebrow">NEUIGKEITEN</span><h1 id="recent-heading">Änderungen der letzten 24 Stunden</h1></div></div>
+<section class="panel recent-activity" aria-labelledby="recent-heading">
 <p class="muted">Neue und geänderte Listen und Wünsche anderer Personen, mit direkten Links.</p>
 <?php if (!$recentActivity['entries']): ?><p>In den letzten 24 Stunden gibt es keine gespeicherten Änderungen anderer Personen.</p>
 <?php else: ?><ul class="activity-list">
@@ -145,7 +148,7 @@ if (in_array($page,['setup','login','register'],true)):
 <?php elseif (!$d && $event['type']!=='userRegistered'): ?><p class="field-help">Für diesen älteren Eintrag wurden noch keine Details gespeichert.</p><?php endif ?>
 </li><?php endforeach ?></ul><?php if (count($recentActivity['entries'])>3): ?></details><?php endif ?><?php endif ?>
 <?php if ($recentActivity['limited']): ?><p class="field-help">Die Übersicht ist auf 500 gespeicherte Änderungen begrenzt. Weitere Änderungen können fehlen.</p><?php endif ?>
-</section><?php endif ?>
+</section>
 <?php elseif ($page==='editList' && $state):
     $id=is_string($_GET['id'] ?? null) ? $_GET['id'] : '';
     $l=$id ? App::find($state['lists'],$id) : [];
@@ -206,6 +209,8 @@ if (in_array($page,['setup','login','register'],true)):
         $recipientGroups[$ownerId]['wishes'][]=$w;
     } ?>
 <div class="page-heading"><div><span class="eyebrow">VORFREUDE VERSCHENKEN</span><h1>Meine Reservierungen</h1><p class="muted">Deine kleinen Geheimnisse. Eine Reservierung löst keine Bestellung aus.</p></div><span class="round-emblem"><?= icon('heart') ?></span></div>
+<?php if ($state['reservationNotices']): ?><section class="reservation-deletions" aria-labelledby="deletion-heading"><h2 id="deletion-heading">Gelöschte Wünsche</h2><p class="muted">Diese Wünsche hattest du reserviert. Sie sind nicht mehr in deinen Reservierungen oder Summen enthalten. Die Hinweise bleiben, bis du sie bestätigst.</p>
+<?php foreach ($state['reservationNotices'] as $notice): ?><article class="notice reservation-notice deletion-notice" data-notice-id="<?= e($notice['id']) ?>"><?= icon('info') ?><div><p><strong><?= e($notice['ownerName']) ?></strong> hat „<?= e($notice['wishTitle']) ?>“ von der Wunschliste „<?= e($notice['listTitle']) ?>“ gelöscht. Du hattest diesen Artikel reserviert.</p><p class="field-help"><time datetime="<?= e($notice['createdAt']) ?>"><?= e(activityTime($notice['createdAt'])) ?></time></p><form method="post"><?= csrf() ?><?= hidden('action','dismissReservationNotice') ?><?= hidden('id',$notice['id']) ?><button class="button secondary">Verstanden</button></form></div></article><?php endforeach ?></section><?php endif ?>
 <?php if ($reserved): ?>
 <section class="reservation-budget" aria-labelledby="budget-heading"><h2 id="budget-heading">Für wen habe ich je Kategorie wie viel verplant?</h2><p class="muted">Dein Kaufpreis zählt, sonst der Preis aus dem Wunsch. Pro Reservierung wird ein Stück gerechnet. Ohne Auswahl gilt „Sonstiges“. Nur du siehst diese Übersicht.</p>
 <div class="card-grid"><?php foreach ($state['reservationSummary'] as $person): ?><article class="panel budget-person" data-owner-id="<?= e($person['ownerUserId']) ?>"><h3><a href="#recipient-<?= e($person['ownerUserId']) ?>">Für <?= e($person['ownerName']) ?></a></h3>
@@ -218,7 +223,7 @@ if (in_array($page,['setup','login','register'],true)):
 <details class="recipient-reservations" data-owner-id="<?= e($ownerId) ?>" aria-labelledby="recipient-heading-<?= e($ownerId) ?>"<?= $showError ? ' open' : '' ?>><summary><h2 id="recipient-heading-<?= e($ownerId) ?>">Für <?= e($group['name']) ?></h2><span class="muted"><?= count($group['wishes']) ?> <?= count($group['wishes'])===1 ? 'Reservierung' : 'Reservierungen' ?></span></summary>
 <div id="recipient-<?= e($ownerId) ?>" class="card-grid wish-grid"><?php foreach ($group['wishes'] as $w) { $l=App::find($state['lists'],$w['listId']);wishCard($w,$l,false,true); } ?></div></details>
 <?php endforeach ?>
-<?php if (!$reserved): ?><?= emptyState('Noch kein Geschenk ins Auge gefasst?','Entdecke die Listen deiner Lieblingsmenschen und reserviere eine Einheit eines Wunsches.') ?><div class="center"><a class="button primary" href="<?= e(url()) ?>">Wunschlisten entdecken</a></div><?php endif ?>
+<?php if (!$reserved): ?><?= emptyState($state['reservationNotices'] ? 'Keine aktiven Reservierungen' : 'Noch kein Geschenk ins Auge gefasst?','Entdecke die Listen deiner Lieblingsmenschen und reserviere eine Einheit eines Wunsches.') ?><div class="center"><a class="button primary" href="<?= e(url()) ?>">Wunschlisten entdecken</a></div><?php endif ?>
 <?php elseif ($page==='account' && $state): ?>
 <?= backLink('', 'Alle Wunschlisten') ?><div class="form-heading"><span class="eyebrow">DEIN PLATZ BEI MYWISH</span><h1>Mein Konto</h1><p class="muted"><?= e($user['username']) ?> · Keine E-Mail-Benachrichtigungen, keine Tracker.</p></div>
 <?php if ($user['isAdmin']): ?><div class="narrow"><a class="button secondary" href="<?= e(url('page=admin')) ?>">Admin-Statistik</a></div><?php endif ?>

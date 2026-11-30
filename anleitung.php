@@ -55,7 +55,7 @@ header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src '
 
   <section class="panel guide-section" aria-labelledby="neuigkeiten">
     <h2 id="neuigkeiten">Was hat sich in den letzten 24 Stunden geändert?</h2>
-    <p>Nach der Anmeldung findest du am Ende der Startseite „Änderungen der letzten 24 Stunden“. Zuerst siehst du die drei neuesten Einträge. Mit „Mehr anzeigen“ klappst du weitere Einträge auf, mit „Weniger anzeigen“ wieder zu. Dort stehen einzelne neue oder geänderte Listen und Wünsche mit Namen und Uhrzeit. Tippe auf den Namen einer Liste oder eines Wunsches, um ihn zu öffnen.</p>
+    <p>Nach der Anmeldung findest du oben zwischen „Alle Listen“ und „Meine Reservierungen“ den Menüpunkt „Änderungen“. Er öffnet die Seite „Änderungen der letzten 24 Stunden“. Zuerst siehst du die drei neuesten Einträge. Mit „Mehr anzeigen“ klappst du weitere Einträge auf, mit „Weniger anzeigen“ wieder zu. Dort stehen einzelne neue oder geänderte Listen und Wünsche mit Namen und Uhrzeit. Tippe auf den Namen einer Liste oder eines Wunsches, um ihn zu öffnen.</p>
     <p>Bei Änderungen steht dabei, was geändert wurde. Zum Beispiel siehst du den vorherigen und den neuen Preis oder die geänderte Menge. Bei einem neuen Bild, einer Beschreibung oder einem Produktlink steht nur, dass dieses Feld geändert wurde. Gelöschte Einträge werden benannt; du kannst nur noch vorhandene Listen und Wünsche öffnen.</p>
     <p>Die Einträge bleiben bei weiteren Besuchen sichtbar, solange sie noch keine 24 Stunden alt sind. Eigene Änderungen, Reservierungen und Kaufdaten anderer Personen erscheinen nicht. Bei älteren Protokolleinträgen können Details fehlen. Wenn besonders viel passiert ist, kann die Übersicht begrenzt sein.</p>
   </section>
@@ -113,6 +113,9 @@ header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src '
     <p>Du reservierst pro Wunsch ein Stück. Andere angemeldete Schenkende sehen, ob noch etwas verfügbar ist. <strong>Die Person, der die Liste gehört, sieht keine einzelnen Reservierungen und nicht, wer reserviert hat.</strong> Sie sieht nur den allgemeinen Hinweis, wenn auf der Liste schon viel reserviert ist. Eigene Wünsche kannst du nicht selbst reservieren.</p>
     <p>Unter „Meine Reservierungen“ stehen deine Wünsche nach beschenkter Person geordnet. Wünsche aus mehreren Listen derselben Person findest du gemeinsam unter ihrem Namen. Über den Namen in der Summenübersicht springst du direkt zur passenden Gruppe.</p>
     <p>Tippe auf die Überschrift einer Person, um ihre Reservierungen ein- oder auszuklappen. Name und Anzahl bleiben sichtbar. Die Gruppen sind zunächst eingeklappt. Über den Namen in der Summenübersicht öffnest du die passende Gruppe. Das Ein- und Ausklappen funktioniert auch ohne JavaScript.</p>
+    <h3>Ein reservierter Wunsch wurde gelöscht</h3>
+    <p>Wenn jemand einen Wunsch löscht, den du reserviert hattest, siehst du oben unter „Meine Reservierungen“ einen gelben Hinweis. Dort stehen der Wunsch und die Liste. Das gilt auch, wenn die ganze Liste gelöscht wurde. Den Hinweis siehst nur du.</p>
+    <p>Der gelöschte Wunsch steht nicht mehr in der Liste oder deinen Reservierungen und wird nicht mehr in den Summen mitgerechnet. Der Hinweis bleibt auch nach 24 Stunden und nach dem Abmelden erhalten. Tippe auf „Verstanden“, um ihn zu entfernen. Die Person, der die Liste gehört, erfährt weiterhin nicht, wer reserviert hatte.</p>
     <h3>Kategorie wählen</h3>
     <p>Bei jeder Reservierung kannst du „Ostern“, „Geburtstag“, „Weihnachten“ oder „Sonstiges“ wählen. Ohne Auswahl gilt „Sonstiges“, auch bei älteren Reservierungen. Die Kategorie siehst nur du. Sie ist unabhängig vom Anlass der Wunschliste.</p>
     <h3>Schon gekauft?</h3>
