@@ -842,13 +842,14 @@ fs.mkdirSync(artifacts, { recursive: true });
     });
     await page.reload();
     assert.match(await activity.innerText(), /Preis: 15,00 € → 17,50 €/);
-    assert.equal(await activity.locator(".activity-entry:visible").count(), 3);
+    const entryCount = await activity.locator(".activity-entry").count();
+    assert.ok(entryCount > 3);
+    assert.equal(
+      await activity.locator(".activity-entry:visible").count(),
+      entryCount,
+    );
+    assert.equal(await activity.locator("details, summary").count(), 0);
     await audit(page, "recent-activity");
-    await activity.getByText("Mehr anzeigen", { exact: true }).click();
-    assert.ok((await activity.locator(".activity-entry:visible").count()) > 3);
-    await audit(page, "recent-activity-expanded");
-    await activity.getByText("Weniger anzeigen", { exact: true }).click();
-    assert.equal(await activity.locator(".activity-entry:visible").count(), 3);
     await activity
       .getByRole("link", { name: "Geschenk 15", exact: true })
       .first()

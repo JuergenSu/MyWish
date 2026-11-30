@@ -1944,27 +1944,3 @@ legend {
 .recent-activity .field-help {
   margin-top: 4px;
 }
-.activity-more {
-  margin-top: 16px;
-}
-.activity-more > summary {
-  display: flex;
-  align-items: center;
-  width: fit-content;
-  min-height: 44px;
-  color: var(--primary);
-  cursor: pointer;
-  list-style: none;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.activity-more > summary::-webkit-details-marker {
-  display: none;
-}
-.activity-less-label,
-.activity-more[open] .activity-more-label {
-  display: none;
-}
-.activity-more[open] .activity-less-label {
-  display: inline;
-}
