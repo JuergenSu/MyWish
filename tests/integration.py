@@ -185,9 +185,10 @@ def scenario(base):
  check(owner.get('state')[1]['data']==before and guest.request('index.php?page=share&id='+a)[1]==public_before,'Category changes leak nothing to recipient or public view')
  check('reservationCategory' not in json.dumps(other_giver.get('state')[1]['data']),'Category hidden from other givers')
  code,html,_=winner.request('index.php?page=reservations',urllib.parse.urlencode({'action':'saveReservationCategory','id':wish,'category':'Nikolaus','csrf':winner.csrf}).encode(),{'Content-Type':'application/x-www-form-urlencoded'})
- check(code==200 and b'<h4>Nikolaus</h4>' in html and b'<h4>Weihnachten</h4>' not in html,'Native form saves category and moves subtotal')
+ check(code==200 and b'>Nikolaus</h3>' in html and b'>Weihnachten</h3>' not in html,'Native form saves category and moves subtotal')
  check(next(w for w in winner.get('state')[1]['data']['wishes'] if w['id']==wish)['reservationCategory']=='Nikolaus','Native Nikolaus category survives redirect')
  check(b'<section class="reservation-category" data-category="Nikolaus"' in html,'Native reservation page groups the wish under Nikolaus')
+ check(b'class="reservation-budget"' not in html and b'class="reservation-category-heading"' in html and b'12,34' in html and b'1 reserviert' in html and b'0 gekauft' in html,'Reservation page places metrics in category headings without an overview above')
  code,html,_=winner.request('index.php?page=reservations',urllib.parse.urlencode({'action':'saveReservationPrice','id':wish,'purchasePrice':'0','csrf':winner.csrf}).encode(),{'Content-Type':'application/x-www-form-urlencoded'})
  check(code==200 and b'0,00' in html and winner.get('state')[1]['data']['reservationSummary'][0]['totalCents']==0,'Native form saves free purchase and returns updated budget')
  winner.post('saveReservationPrice',{'id':wish,'purchasePrice':''})
@@ -237,11 +238,12 @@ def scenario(base):
  notice_list=owner.post('saveList',{'name':'Liste <script>notice</script>','occasion':'Anderes'},201)['id']
  notice_title='Wunsch <img src=x onerror=alert(1)>'
  notice_wish=owner.post('saveWish',{'listId':notice_list,'title':notice_title,'quantity':'2','price':'10'},201)['id']
- second_notice_wish=owner.post('saveWish',{'listId':notice_list,'title':'Zweiter gelöschter Wunsch','price':'20'},201)['id']
+ second_notice_wish=owner.post('saveWish',{'listId':notice_list,'title':'Zweiter gelöschter Wunsch'},201)['id']
  owner.post('saveWish',{'listId':notice_list,'title':'Nicht reserviert'},201)
  users[0].post('reserve',{'id':notice_wish});users[1].post('reserve',{'id':notice_wish})
  users[0].post('reserve',{'id':second_notice_wish})
  users[0].post('saveReservationDetails',{'id':notice_wish,'category':'Ostern','purchasePrice':'7,50','purchased':True})
+ check(b'1 ohne Preis, noch nicht eingerechnet.' in users[0].request('index.php?page=reservations')[1],'Category heading explains missing prices rather than treating them as free')
  budget_before=users[0].get('state')[1]['data']['reservationSummary'][0]['totalCents']
  owner.post('deleteWish',{'id':notice_wish,'confirm':'yes'})
  notice_data=users[0].get('state')[1]['data']
