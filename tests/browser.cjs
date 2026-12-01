@@ -71,6 +71,11 @@ fs.mkdirSync(artifacts, { recursive: true });
       );
     }
     await page.goto(sourcePage.url());
+    if (name === "reservation-categories") {
+      await page.locator(".recipient-reservations").evaluateAll((groups) => {
+        for (const group of groups) group.open = true;
+      });
+    }
     if (name.includes("share-open"))
       await page.locator(".share-control > summary").first().click();
     for (const width of [320, 360, 768, 1440]) {
@@ -575,7 +580,7 @@ fs.mkdirSync(artifacts, { recursive: true });
     assert.equal(await gift.locator(".wish-card.is-purchased").count(), 1);
     assert.equal(
       await gift.locator(".purchase-progress").innerText(),
-      "1 von 1 schon gekauft",
+      "1 gekauft",
     );
     assert.equal(
       await gift
@@ -594,7 +599,7 @@ fs.mkdirSync(artifacts, { recursive: true });
     assert.equal(await gift.locator(".wish-card.is-purchased").count(), 0);
     assert.equal(
       await gift.locator(".purchase-progress").innerText(),
-      "0 von 1 schon gekauft",
+      "0 gekauft",
     );
     assert.equal(
       await gift.getByLabel("Kaufpreis (€)", { exact: true }).inputValue(),
@@ -614,7 +619,10 @@ fs.mkdirSync(artifacts, { recursive: true });
       .click();
     await gift.locator(".wish-card").waitFor({ state: "detached" });
     assert.equal(await gift.locator(".wish-card").count(), 0);
-    assert.equal(await gift.locator(".budget-person").count(), 0);
+    assert.equal(
+      await gift.locator(".reservation-category-heading").count(),
+      0,
+    );
     await page.goto(listUrl);
     assert.equal(await page.locator(".availability").count(), 0);
     assert.deepEqual(external, [], "No external app requests");
@@ -727,13 +735,11 @@ fs.mkdirSync(artifacts, { recursive: true });
       budgetTexts.some((text) => text.includes("50,00 €")) &&
         budgetTexts.some((text) => text.includes("15,00 €")),
     );
-    await gift
-      .locator(".budget-person")
-      .filter({
-        has: gift.getByRole("link", { name: "Für Antonia", exact: true }),
-      })
-      .getByRole("link")
-      .click();
+    assert.equal(
+      await gift.locator(".reservation-budget, .budget-person").count(),
+      0,
+    );
+    await antoniaGroup.locator(":scope > summary").click();
     await antoniaGroup
       .locator(".wish-card")
       .first()
@@ -754,7 +760,11 @@ fs.mkdirSync(artifacts, { recursive: true });
     assert.equal(await gift.locator(".wish-card.is-purchased").count(), 1);
     assert.deepEqual(
       await gift.locator(".purchase-progress").allTextContents(),
-      ["1 von 2 schon gekauft", "0 von 1 schon gekauft"],
+      ["1 gekauft", "0 gekauft"],
+    );
+    assert.deepEqual(
+      await gift.locator(".reservation-count").allTextContents(),
+      ["2 reserviert", "1 reserviert"],
     );
     await audit(gift, "reservation-grouped");
     for (const [group, index, category] of [
@@ -788,7 +798,9 @@ fs.mkdirSync(artifacts, { recursive: true });
       );
     }
     assert.deepEqual(
-      await gift.locator(".budget-category h4").allTextContents(),
+      await gift
+        .locator(".reservation-category-heading > h3")
+        .allTextContents(),
       ["Geburtstag", "Weihnachten", "Nikolaus"],
     );
     assert.deepEqual(await gift.locator(".budget-total").allTextContents(), [
@@ -797,12 +809,44 @@ fs.mkdirSync(artifacts, { recursive: true });
       "15,00 € verplant",
     ]);
     assert.deepEqual(
-      await gift.locator(".purchase-progress").allTextContents(),
+      await gift.locator(".reservation-count").allTextContents(),
+      ["1 reserviert", "1 reserviert", "1 reserviert"],
+    );
+    assert.deepEqual(
+      await gift
+        .locator(".reservation-category-heading")
+        .evaluateAll((headers) =>
+          headers.map((header) => ({
+            category: header.querySelector("h3").textContent,
+            planned: header.querySelector(".budget-total").textContent,
+            reserved: header.querySelector(".reservation-count").textContent,
+            purchased: header.querySelector(".purchase-progress").textContent,
+          })),
+        ),
       [
-        "0 von 1 schon gekauft",
-        "1 von 1 schon gekauft",
-        "0 von 1 schon gekauft",
+        {
+          category: "Geburtstag",
+          planned: "30,00 € verplant",
+          reserved: "1 reserviert",
+          purchased: "0 gekauft",
+        },
+        {
+          category: "Weihnachten",
+          planned: "20,00 € verplant",
+          reserved: "1 reserviert",
+          purchased: "1 gekauft",
+        },
+        {
+          category: "Nikolaus",
+          planned: "15,00 € verplant",
+          reserved: "1 reserviert",
+          purchased: "0 gekauft",
+        },
       ],
+    );
+    assert.deepEqual(
+      await gift.locator(".purchase-progress").allTextContents(),
+      ["0 gekauft", "1 gekauft", "0 gekauft"],
     );
 
     assert.deepEqual(

@@ -1778,9 +1778,6 @@ legend {
   font-weight: 700;
 }
 
-.reservation-budget {
-  margin-block: 32px;
-}
 .reservation-deletions {
   margin-block: 32px;
 }
@@ -1793,26 +1790,6 @@ legend {
 }
 .deletion-notice p {
   margin: 0 0 12px;
-}
-.reservation-budget > p {
-  margin-block: 12px 24px;
-}
-.budget-person {
-  padding: 24px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.budget-total {
-  font-size: 1.35rem;
-  font-weight: 700;
-  margin-block: 12px;
-}
-.budget-category {
-  margin-top: 20px;
-}
-.budget-category + .budget-category {
-  border-top: 1px solid var(--line);
-  padding-top: 20px;
 }
 .reservation-editor {
   display: grid;
@@ -1904,15 +1881,36 @@ legend {
   padding-top: 24px;
   border-top: 1px solid var(--line);
 }
-.reservation-category > h3 {
+.reservation-category-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  font-size: 1.05rem;
+  justify-content: space-between;
+  gap: 12px 20px;
   margin-bottom: 16px;
 }
-.budget-person h3 a {
-  color: inherit;
+.reservation-category-heading > h3 {
+  font-size: 1.05rem;
+  margin: 0;
+}
+.reservation-category-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.reservation-category-stats > p {
+  margin: 0;
+}
+.reservation-category-stats .budget-total {
+  font-weight: 700;
+  color: var(--ink);
+}
+.reservation-category-heading > .field-help {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 .recent-activity {
