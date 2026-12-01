@@ -57,7 +57,10 @@ fs.mkdirSync(artifacts, { recursive: true });
     });
     const page = await auditContext.newPage();
     // Freeze the actual rendered report for consistent screenshots.
-    if (name.startsWith("recent-activity")) {
+    if (
+      name.startsWith("recent-activity") ||
+      name === "reservation-categories"
+    ) {
       const html = await sourcePage.content();
       await page.route(sourcePage.url(), (route) =>
         route.fulfill({
@@ -709,6 +712,16 @@ fs.mkdirSync(artifacts, { recursive: true });
     });
     assert.equal(await antoniaGroup.locator(".wish-card").count(), 2);
     assert.equal(await beaGroup.locator(".wish-card").count(), 1);
+    assert.equal(
+      await antoniaGroup.locator(".reservation-category").count(),
+      1,
+    );
+    assert.equal(
+      await antoniaGroup
+        .locator('.reservation-category[data-category="Sonstiges"] .wish-card')
+        .count(),
+      2,
+    );
     const budgetTexts = await gift.locator(".budget-total").allTextContents();
     assert.ok(
       budgetTexts.some((text) => text.includes("50,00 €")) &&
@@ -747,11 +760,15 @@ fs.mkdirSync(artifacts, { recursive: true });
     for (const [group, index, category] of [
       [antoniaGroup, 0, "Weihnachten"],
       [antoniaGroup, 1, "Geburtstag"],
-      [beaGroup, 0, "Ostern"],
+      [beaGroup, 0, "Nikolaus"],
     ]) {
       if (!(await group.evaluate((element) => element.open)))
         await group.locator(":scope > summary").click();
-      const card = group.locator(".wish-card").nth(index);
+      const wishId = await group
+        .locator(".wish-card")
+        .nth(index)
+        .getAttribute("data-wish-id");
+      const card = group.locator('.wish-card[data-wish-id="' + wishId + '"]');
       assert.equal(
         await card.getByLabel("Kategorie", { exact: true }).inputValue(),
         "Sonstiges",
@@ -772,7 +789,7 @@ fs.mkdirSync(artifacts, { recursive: true });
     }
     assert.deepEqual(
       await gift.locator(".budget-category h4").allTextContents(),
-      ["Geburtstag", "Weihnachten", "Ostern"],
+      ["Geburtstag", "Weihnachten", "Nikolaus"],
     );
     assert.deepEqual(await gift.locator(".budget-total").allTextContents(), [
       "30,00 € verplant",
@@ -786,6 +803,44 @@ fs.mkdirSync(artifacts, { recursive: true });
         "1 von 1 schon gekauft",
         "0 von 1 schon gekauft",
       ],
+    );
+
+    assert.deepEqual(
+      await antoniaGroup
+        .locator(".reservation-category")
+        .evaluateAll((groups) =>
+          groups.map((group) => ({
+            category: group.dataset.category,
+            titles: Array.from(
+              group.querySelectorAll(".wish-body > h3"),
+              (title) => title.textContent,
+            ),
+          })),
+        ),
+      [
+        { category: "Geburtstag", titles: ["Geschenk 30"] },
+        { category: "Weihnachten", titles: ["Geschenk 20"] },
+      ],
+    );
+    assert.equal(
+      await beaGroup
+        .locator('.reservation-category[data-category="Nikolaus"] .wish-card')
+        .count(),
+      1,
+    );
+    assert.equal(
+      await gift
+        .locator('.reservation-category[data-category="Sonstiges"]')
+        .count(),
+      0,
+    );
+    await gift.reload();
+    for (const group of [antoniaGroup, beaGroup]) {
+      await group.locator(":scope > summary").click();
+    }
+    assert.equal(
+      await beaGroup.getByLabel("Kategorie", { exact: true }).inputValue(),
+      "Nikolaus",
     );
     await audit(gift, "reservation-categories");
     await page.goto(base);

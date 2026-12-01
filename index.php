@@ -84,7 +84,7 @@ $flash=$_SESSION['flash'] ?? ''; unset($_SESSION['flash']);
 ?>
 <!doctype html>
 <html lang="de">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#635bdb"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="<?= e($siteName) ?>"><title><?= e($pageTitle) ?></title><link rel="icon" href="<?= e($base) ?>/assets/favicon.svg" type="image/svg+xml"><link rel="manifest" href="<?= e($base) ?>/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="<?= e($base) ?>/assets/icons/apple-touch-icon.png"><link rel="stylesheet" href="<?= e($base) ?>/assets/css/app.css?v=activity-visible"><script src="<?= e($base) ?>/assets/js/app.js?v=reservation-notice" defer></script><script src="<?= e($base) ?>/assets/js/install.js" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#635bdb"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="<?= e($siteName) ?>"><title><?= e($pageTitle) ?></title><link rel="icon" href="<?= e($base) ?>/assets/favicon.svg" type="image/svg+xml"><link rel="manifest" href="<?= e($base) ?>/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="<?= e($base) ?>/assets/icons/apple-touch-icon.png"><link rel="stylesheet" href="<?= e($base) ?>/assets/css/app.css?v=reservation-categories"><script src="<?= e($base) ?>/assets/js/app.js?v=reservation-notice" defer></script><script src="<?= e($base) ?>/assets/js/install.js" defer></script></head>
 <body>
 <a class="skip" href="#main">Zum Inhalt</a>
 <?php if ($settings): ?>
@@ -204,8 +204,9 @@ if (in_array($page,['setup','login','register'],true)):
     $recipientGroups=[];
     foreach ($reserved as $w) {
         $l=App::find($state['lists'],$w['listId']);$ownerId=$l['ownerUserId'];
-        $recipientGroups[$ownerId] ??= ['name'=>$l['ownerName'],'wishes'=>[]];
+        $recipientGroups[$ownerId] ??= ['name'=>$l['ownerName'],'wishes'=>[],'categories'=>[]];
         $recipientGroups[$ownerId]['wishes'][]=$w;
+        $recipientGroups[$ownerId]['categories'][$w['reservationCategory'] ?? 'Sonstiges'][]=$w;
     } ?>
 <div class="page-heading"><div><span class="eyebrow">VORFREUDE VERSCHENKEN</span><h1>Meine Reservierungen</h1><p class="muted">Deine kleinen Geheimnisse. Eine Reservierung löst keine Bestellung aus.</p></div><span class="round-emblem"><?= icon('heart') ?></span></div>
 <?php if ($state['reservationNotices']): ?><section class="reservation-deletions" aria-labelledby="deletion-heading"><h2 id="deletion-heading">Gelöschte Wünsche</h2><p class="muted">Diese Wünsche hattest du reserviert. Sie sind nicht mehr in deinen Reservierungen oder Summen enthalten. Die Hinweise bleiben, bis du sie bestätigst.</p>
@@ -220,7 +221,10 @@ if (in_array($page,['setup','login','register'],true)):
 <?php foreach ($recipientGroups as $ownerId=>$group):
     $showError=$_SERVER['REQUEST_METHOD']==='POST' && $error!=='' && in_array($form['id'] ?? '',array_column($group['wishes'],'id'),true); ?>
 <details class="recipient-reservations" data-owner-id="<?= e($ownerId) ?>" aria-labelledby="recipient-heading-<?= e($ownerId) ?>"<?= $showError ? ' open' : '' ?>><summary><h2 id="recipient-heading-<?= e($ownerId) ?>">Für <?= e($group['name']) ?></h2><span class="muted"><?= count($group['wishes']) ?> <?= count($group['wishes'])===1 ? 'Reservierung' : 'Reservierungen' ?></span></summary>
-<div id="recipient-<?= e($ownerId) ?>" class="card-grid wish-grid"><?php foreach ($group['wishes'] as $w) { $l=App::find($state['lists'],$w['listId']);wishCard($w,$l,false,true); } ?></div></details>
+<div id="recipient-<?= e($ownerId) ?>" class="recipient-categories">
+<?php foreach (App::RESERVATION_CATEGORIES as $categoryIndex=>$category): if (!isset($group['categories'][$category])) { continue; } $categoryWishes=$group['categories'][$category];$headingId='category-'.$ownerId.'-'.$categoryIndex; ?>
+<section class="reservation-category" data-category="<?= e($category) ?>" aria-labelledby="<?= e($headingId) ?>"><h3 id="<?= e($headingId) ?>"><?= e($category) ?> <span class="count"><?= count($categoryWishes) ?></span></h3><div class="card-grid wish-grid"><?php foreach ($categoryWishes as $w) { $l=App::find($state['lists'],$w['listId']);wishCard($w,$l,false,true); } ?></div></section>
+<?php endforeach ?></div></details>
 <?php endforeach ?>
 <?php if (!$reserved): ?><?= emptyState($state['reservationNotices'] ? 'Keine aktiven Reservierungen' : 'Noch kein Geschenk ins Auge gefasst?','Entdecke die Listen deiner Lieblingsmenschen und reserviere eine Einheit eines Wunsches.') ?><div class="center"><a class="button primary" href="<?= e(url()) ?>">Wunschlisten entdecken</a></div><?php endif ?>
 <?php elseif ($page==='account' && $state): ?>

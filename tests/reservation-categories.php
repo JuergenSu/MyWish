@@ -67,8 +67,10 @@ try {
         denied(fn()=>$save(array_replace(['category'=>'Geburtstag','purchasePrice'=>'5','purchased'=>false],$invalid)),422);
         check(file_get_contents($manifest)===$before,'Invalid combined save cannot partially update another field');
     }
-    $save(['category'=>'Ostern','purchasePrice'=>'0']);$saved=$app->snapshot()['wishes'][0];
-    check($saved['reservationCategory']==='Ostern' && $saved['purchasePriceCents']===0 && $saved['isPurchased']===false,'Unchecked status and explicit zero are saved together');
+    $save(['category'=>'Nikolaus','purchasePrice'=>'0']);$saved=$app->snapshot()['wishes'][0];
+    check($saved['reservationCategory']==='Nikolaus' && $saved['purchasePriceCents']===0 && $saved['isPurchased']===false,'Combined save accepts Nikolaus with explicit zero and unchecked status');
+    $reopened=(new App(new Store($root)))->snapshot();
+    check($reopened['wishes'][0]['reservationCategory']==='Nikolaus' && $reopened['reservationSummary'][0]['categories']['Nikolaus']['reservationCount']===1,'Nikolaus survives reopening and has its own budget category');
     $save([]);$saved=$app->snapshot()['wishes'][0];
     check($saved['reservationCategory']==='Sonstiges' && $saved['purchasePriceCents']===null && $saved['isPurchased']===false,'Full-form defaults reset all three fields consistently');
     check($store->read(fn(&$s)=>$s['settings']['activity'])===$activity,'Combined save never emits public activity');

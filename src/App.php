@@ -8,7 +8,7 @@ final class App
     public const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
     public const PREVIEW_EDGE = 1200;
     public const PASSWORD_HINT = 'Mindestens 8 Zeichen.';
-    public const RESERVATION_CATEGORIES = ['Ostern','Geburtstag','Weihnachten','Sonstiges'];
+    public const RESERVATION_CATEGORIES = ['Ostern','Geburtstag','Nikolaus','Weihnachten','Sonstiges'];
 
     public function __construct(public Store $store, private ?string $registrationOverride = null)
     {
@@ -349,7 +349,7 @@ final class App
                     foreach ($s['reservations'] as &$reservation) {
                         if ($reservation['wishId']===$id && $reservation['userId']===$uid) {
                             $category=self::text($in,'category',30);$category=$category==='' ? 'Sonstiges' : $category;
-                            if (!in_array($category,self::RESERVATION_CATEGORIES,true)) { throw new Problem(422,'Bitte Ostern, Geburtstag, Weihnachten oder Sonstiges wählen.'); }
+                            if (!in_array($category,self::RESERVATION_CATEGORIES,true)) { throw new Problem(422,'Bitte Ostern, Geburtstag, Nikolaus, Weihnachten oder Sonstiges wählen.'); }
                             $price=self::money(self::text($in,'purchasePrice',12));
                             $purchased=array_key_exists('purchased',$in) ? $in['purchased'] : false;
                             if (!in_array($purchased,[true,false,'yes','no'],true)) { throw new Problem(422,'Bitte einen gültigen Kaufstatus angeben.'); }
@@ -364,7 +364,7 @@ final class App
                     foreach ($s['reservations'] as &$reservation) {
                         if ($reservation['wishId']===$id && $reservation['userId']===$uid) {
                             $category=self::text($in,'category',30);$category=$category==='' ? 'Sonstiges' : $category;
-                            if (!in_array($category,self::RESERVATION_CATEGORIES,true)) { throw new Problem(422,'Bitte Ostern, Geburtstag, Weihnachten oder Sonstiges wählen.'); }
+                            if (!in_array($category,self::RESERVATION_CATEGORIES,true)) { throw new Problem(422,'Bitte Ostern, Geburtstag, Nikolaus, Weihnachten oder Sonstiges wählen.'); }
                             $reservation['category']=$category;
                             return ['id'=>$id,'message'=>'Kategorie gespeichert.'];
                         }

@@ -1895,9 +1895,21 @@ legend {
   font-size: 1.15rem;
   overflow-wrap: anywhere;
 }
-.recipient-reservations > .wish-grid {
+.recipient-categories {
   margin-top: 16px;
   scroll-margin-top: 24px;
+}
+.reservation-category + .reservation-category {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.reservation-category > h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.05rem;
+  margin-bottom: 16px;
 }
 .budget-person h3 a {
   color: inherit;
