@@ -836,7 +836,8 @@ fs.mkdirSync(artifacts, { recursive: true });
     );
     await gift.reload();
     for (const group of [antoniaGroup, beaGroup]) {
-      await group.locator(":scope > summary").click();
+      if (!(await group.evaluate((element) => element.open)))
+        await group.locator(":scope > summary").click();
     }
     assert.equal(
       await beaGroup.getByLabel("Kategorie", { exact: true }).inputValue(),
