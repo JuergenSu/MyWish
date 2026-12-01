@@ -162,7 +162,7 @@ final class Store
                 }
                 if ($key==='reservations' && array_key_exists('category',$row)) {
                     $allowed[]='category';
-                    if (!in_array($row['category'],['Ostern','Geburtstag','Weihnachten','Sonstiges'],true)) { throw new Problem(503,'Ungültige Kategorie in einer Reservierung.'); }
+                    if (!in_array($row['category'],['Ostern','Geburtstag','Nikolaus','Weihnachten','Sonstiges'],true)) { throw new Problem(503,'Ungültige Kategorie in einer Reservierung.'); }
                 }
                 self::keys($row,$allowed);
                 if ($key==='users' && array_key_exists('isAdmin',$row) && !is_bool($row['isAdmin'])) { throw new Problem(503,'Ungültiges Admin-Flag.'); }

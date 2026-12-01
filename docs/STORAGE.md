@@ -167,7 +167,7 @@ Das sind Messwerte für diesen synthetischen Bestand mit warmem Dateicache, kein
 
 ## Reservierungskategorien
 
-Reservierungen können additiv das private Feld `category` mit Ostern, Geburtstag, Weihnachten oder Sonstiges enthalten. Fehlende Felder in bestehenden Daten werden beim Lesen als Sonstiges behandelt, ohne die Daten umzuschreiben. Das Feld liegt zusammen mit Kaufpreis und Kaufstatus in der Reservierungssammlung und ist damit bereits Bestandteil jeder Sicherung. Es ist kein Migrationslauf nötig.
+Reservierungen können additiv das private Feld `category` mit Ostern, Geburtstag, Nikolaus, Weihnachten oder Sonstiges enthalten. Fehlende Felder in bestehenden Daten werden beim Lesen als Sonstiges behandelt, ohne die Daten umzuschreiben. Das Feld liegt zusammen mit Kaufpreis und Kaufstatus in der Reservierungssammlung und ist damit bereits Bestandteil jeder Sicherung. Es ist kein Migrationslauf nötig.
 
 ## Änderungsübersicht der letzten 24 Stunden
 
