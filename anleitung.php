@@ -99,7 +99,7 @@ header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src '
     <p>Mit diesem Link lässt sich genau diese Liste <strong>ohne Anmeldung</strong> ansehen. Der Link kann weitergegeben werden.</p>
     <p>Zum Reservieren ist eine Anmeldung nötig. Ein Klick auf „Für mich reservieren“ führt ohne Anmeldung zuerst zur Anmeldeseite. Danach geht es zurück zur Liste.</p>
     <p>In der Ansicht ohne Anmeldung sieht niemand, welche Wünsche schon reserviert sind.</p>
-    <p>Ist auf einer Liste schon viel reserviert, erscheint oben „Achtung, auf dieser Liste ist schon viel reserviert.“ Diesen allgemeinen Hinweis sehen alle, auch die Person, der die Liste gehört, und Gäste ohne Anmeldung. Er nennt keine Anzahl oder Namen.</p>
+    <p>Ist auf einer Liste schon viel reserviert, erscheint oben „Achtung, auf dieser Liste ist schon viel reserviert.“ Diesen allgemeinen Hinweis sehen andere angemeldete Personen und Gäste ohne Anmeldung. Wenn es deine eigene Liste ist, steht dort: „Achtung, auf dieser Liste ist schon viel reserviert, überleg mal ob dir noch weitere Wünsche einfallen.“ Der Hinweis nennt keine Anzahl oder Namen.</p>
   </section>
 
   <section class="panel guide-section" aria-labelledby="schenken">
