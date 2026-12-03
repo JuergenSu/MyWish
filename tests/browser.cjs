@@ -973,7 +973,9 @@ fs.mkdirSync(artifacts, { recursive: true });
       const notice = viewer.locator(".reservation-notice");
       assert.equal(
         await notice.innerText(),
-        "Achtung, auf dieser Liste ist schon viel reserviert.",
+        role === "owner"
+          ? "Achtung, auf dieser Liste ist schon viel reserviert, überleg mal ob dir noch weitere Wünsche einfallen."
+          : "Achtung, auf dieser Liste ist schon viel reserviert.",
       );
       assert.doesNotMatch(await notice.innerText(), /[0-9%]/);
       if (role !== "giver")

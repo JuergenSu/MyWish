@@ -227,7 +227,8 @@ def scenario(base):
  check(heavy==expected,'Owner sees only the coarse threshold boolean when more than half is reserved')
  for viewer,path in [(owner,'index.php?page=list&id='+a),(winner,'index.php?page=list&id='+a),(guest,'index.php?page=share&id='+a)]:
   code,html,_=viewer.request(path)
-  check(code==200 and html.count(b'Achtung, auf dieser Liste ist schon viel reserviert.')==1,'Owner, giver and guest all see the same notice')
+  notice='Achtung, auf dieser Liste ist schon viel reserviert, überleg mal ob dir noch weitere Wünsche einfallen.' if viewer is owner else 'Achtung, auf dieser Liste ist schon viel reserviert.'
+  check(code==200 and html.count(notice.encode())==1 and ('weitere Wünsche'.encode() in html)==(viewer is owner),'Only owner receives the invitation to add more wishes')
  winner.post('unreserve',{'id':wish}); check(owner.get('state')[1]['data']==expected,'Notice remains while three out of four units are reserved')
  users[0].post('reserve',{'id':wish}); users[0].post('unreserve',{'id':wish})
  owner.post('deleteWish',{'id':multi},422)
