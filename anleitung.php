@@ -79,6 +79,10 @@ header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src '
       <li>Ergänze bei Bedarf eine Beschreibung, einen Preis, die gewünschte Menge und ein Bild.</li>
       <li>Tippe auf „Wunsch speichern“.</li>
     </ol>
+    <h3>Ein Wunsch ist erfüllt</h3>
+    <p>Hast du ein Geschenk erhalten oder selbst gekauft? Öffne deine eigene Liste und tippe beim Wunsch auf „Als erhalten markieren“. Nur du als Besitzer kannst das. Die Markierung gilt für den ganzen Wunsch, auch wenn du mehrere Stück eingetragen hast.</p>
+    <p>Offene Wünsche stehen oben. Erfüllte Wünsche findest du darunter unter „Bereits erhaltene Wünsche“. Tippe auf die Überschrift, um sie aufzuklappen. Das sehen auch andere Personen und Gäste mit dem Teilen-Link. Erhaltene Wünsche können nicht mehr reserviert werden.</p>
+    <p>War die Markierung ein Versehen? Klappe den Bereich auf und wähle „Wieder als offen markieren“. Bestehende Reservierungen erscheinen dann wieder, solange sie nicht freigegeben oder durch eine Mengenänderung zurückgesetzt wurden. Die Markierung und das Rückgängigmachen stehen auch unter „Änderungen“.</p>
     <h3>Einen Link aus einem Shop verwenden</h3>
     <p>Kopiere den Link zur Produktseite in das Feld „Produktlink“. Tippe auf „Daten übernehmen“. MyWish versucht, den Namen, den Preis und ein Bild einzutragen.</p>
     <p>Ein Produktlink kann in derselben Liste nur einmal gespeichert werden. Ist der Link schon vorhanden, zeigt MyWish einen Hinweis. Bearbeite dann den vorhandenen Wunsch. In einer anderen Liste kannst du denselben Link verwenden.</p>
@@ -116,6 +120,7 @@ header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src '
     <h3>Ein reservierter Wunsch wurde gelöscht</h3>
     <p>Wenn jemand einen Wunsch löscht, den du reserviert hattest, siehst du oben unter „Meine Reservierungen“ einen gelben Hinweis. Dort stehen der Wunsch und die Liste. Das gilt auch, wenn die ganze Liste gelöscht wurde. Den Hinweis siehst nur du.</p>
     <p>Der gelöschte Wunsch steht nicht mehr in der Liste oder deinen Reservierungen und wird nicht mehr in den Summen mitgerechnet. Der Hinweis bleibt auch nach 24 Stunden und nach dem Abmelden erhalten. Tippe auf „Verstanden“, um ihn zu entfernen. Die Person, der die Liste gehört, erfährt weiterhin nicht, wer reserviert hatte.</p>
+    <p>Markiert der Besitzer einen Wunsch als erhalten, verschwindet er aus „Meine Reservierungen“ und den Beträgen und Zählern. Die bisherigen Reservierungsdaten bleiben für ein mögliches Rückgängigmachen gespeichert. Dein privater Haken „Schon gekauft“ ist davon unabhängig: Er teilt dem Besitzer nicht mit, was du gekauft hast.</p>
     <h3>Kategorie wählen</h3>
     <p>Bei jeder Reservierung kannst du „Ostern“, „Geburtstag“, „Nikolaus“, „Weihnachten“ oder „Sonstiges“ wählen. Ohne Auswahl gilt „Sonstiges“, auch bei älteren Reservierungen. Die Kategorie siehst nur du. Sie ist unabhängig vom Anlass der Wunschliste.</p>
     <h3>Schon gekauft?</h3>

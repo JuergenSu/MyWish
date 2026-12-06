@@ -18,6 +18,7 @@ Erfolg: `{"ok":true,"data":{…},"csrf":"…"}`. Fehler: `{"ok":false,"error":{"
 | deleteList | id, confirm=yes |
 | saveWish | id optional, listId, title, description optional, price optional (39,99), productUrl optional, quantity=1…99 |
 | deleteWish | id, confirm=yes |
+| setWishReceived | id (Wunsch), received=true/false (JSON) bzw. yes/no (Formular); erforderlich; ausschließlich Eigentümer |
 | reserve / unreserve | id (Wunsch) |
 | setReservationPurchased | id (Wunsch), purchased=true/false (JSON) oder yes/no (Formular; fehlende Checkbox bedeutet false) |
 | saveReservationPrice | id (Wunsch), purchasePrice optional (EUR, z. B. 12,34; leer entfernt den Kaufpreis) |
@@ -75,3 +76,9 @@ Die Oberfläche verwendet `saveReservationDetails`, um Kategorie, Kaufpreis und 
 Jeder Eintrag in `reservationSummary` enthält zusätzlich `categories`, ein Objekt mit den belegten Kategorien als Schlüssel. Jede Kategorie enthält `totalCents`, `reservationCount`, `purchasedCount` und `unpricedCount`. Die bisherigen Summenfelder pro Person bleiben für bestehende API-Aufrufer erhalten. Die Oberfläche zeigt Betrag, Reservierungsanzahl und Kaufanzahl direkt in der Kopfzeile jeder Kategoriegruppe innerhalb einer Person, in der Reihenfolge Ostern, Geburtstag, Nikolaus, Weihnachten, Sonstiges. Eine separate Zusammenfassung oben oder eine Gesamtsumme über Kategorien wird nicht angezeigt.
 
 Der optionale Reservierungswert `isPurchased` ist streng boolesch und gilt bei Altbeständen als false, auch wenn bereits ein Kaufpreis vorliegt. `setReservationPurchased` setzt den gewünschten Zustand explizit und idempotent, nur an eigenen Reservierungen mit Anmeldung/CSRF. `GET state` zeigt `isPurchased` ausschließlich an eigenen reservierten Wünschen. Kaufpreis und Budgetbetrag bleiben unabhängig; `purchasedCount` zählt nur die eigenen als gekauft markierten Reservierungen pro beschenkter Person; Freigeben oder Zurücksetzen entfernt auch den Kaufstatus. Öffentliche, Eigentümer- und fremde Ansichten erhalten ihn nicht.
+
+## Erhaltene Wünsche
+
+`isReceived` ist ein öffentliches Boolean-Feld pro Wunsch. Fehlende Werte werden als false ausgegeben; neue Wünsche starten offen. `setWishReceived` setzt den Status explizit und idempotent mit Session, POST und CSRF. Nur der aktuelle Listenbesitzer darf ihn ändern, auch Admins haben kein Sonderrecht. Fehlende oder ungültige Werte ergeben 422, fremde Listen 403. `saveWish` erhält den bestehenden Status; der Status wird über diese Aktion nicht aus Formulardaten übernommen.
+
+Die Listenansicht trennt offene und erhaltene Wünsche; der erhaltene Bereich ist zunächst eingeklappt. Auch `GET state` und geteilte Listen liefern den öffentlichen Status. Erhaltene Wünsche enthalten im Snapshot keine aktiven Reservierungs- oder Kaufdaten und werden aus `reservationSummary` ausgeschlossen. `reserve` und private Reservierungsbearbeitungen für erhaltene Wünsche ergeben 409, `unreserve` bleibt für die eigene Reservierung möglich. Reservierungen bleiben gespeichert, werden bei Rücknahme wieder berücksichtigt und geben dem Besitzer keine privaten Daten preis. Die Reservierungswarnung berechnet sich nur aus offenen Wünschen. Der Status gilt für den gesamten Wunsch; keine Teilmengen. Der öffentliche Aktivitätsverlauf enthält den Statuswechsel mit before/after, unabhängig von privaten Kaufmarkierungen.

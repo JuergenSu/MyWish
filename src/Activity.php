@@ -8,7 +8,7 @@ final class Activity
     public const LIMIT=500;
     public const TYPES=['userRegistered','listAdded','listUpdated','listRemoved','wishAdded','wishUpdated','wishRemoved'];
     private const LIST_FIELDS=['name','description','occasion','eventDate','cover','image','ownerUserId'];
-    private const WISH_FIELDS=['title','description','priceCents','currency','productUrl','quantity','image','listId'];
+    private const WISH_FIELDS=['title','description','priceCents','currency','productUrl','quantity','image','listId','isReceived'];
     private const MARKERS=['description','image','productUrl','ownerUserId','listId'];
 
     private static function text(mixed $value,int $max): bool
@@ -20,6 +20,7 @@ final class Activity
     {
         return match ($field) {
             'priceCents'=>$value===null || (is_int($value) && $value>=0 && $value<=999999999),
+            'isReceived'=>is_bool($value),
             'quantity'=>is_int($value) && $value>=1 && $value<=99,
             'title'=>self::text($value,200), 'name'=>self::text($value,160),
             'occasion'=>self::text($value,30), 'eventDate'=>self::text($value,10),
@@ -74,7 +75,9 @@ final class Activity
                 $changes=[];
                 if (isset($old[$id])) {
                     foreach ($table==='lists' ? self::LIST_FIELDS : self::WISH_FIELDS as $field) {
-                        if ($old[$id][$field]!==$row[$field]) { $changes[$field]=in_array($field,self::MARKERS,true) ? null : ['before'=>$old[$id][$field],'after'=>$row[$field]]; }
+                        $oldValue=$field==='isReceived' ? ($old[$id][$field] ?? false) : $old[$id][$field];
+                        $newValue=$field==='isReceived' ? ($row[$field] ?? false) : $row[$field];
+                        if ($oldValue!==$newValue) { $changes[$field]=in_array($field,self::MARKERS,true) ? null : ['before'=>$oldValue,'after'=>$newValue]; }
                     }
                     if (!$changes) { continue; }
                 }

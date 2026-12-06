@@ -1954,3 +1954,23 @@ legend {
 .recent-activity .field-help {
   margin-top: 4px;
 }
+
+.received-control {
+  margin-top: 10px;
+}
+.received-wishes {
+  margin-block: 32px;
+  padding: 20px;
+}
+.received-wishes > summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+}
+.received-wishes > summary h2 {
+  display: inline;
+  font-size: 1.15rem;
+}
+.received-wishes > .muted {
+  margin-block: 12px 20px;
+}

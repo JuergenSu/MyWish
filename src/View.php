@@ -49,8 +49,9 @@ function wishCard(array $w,array $l,bool $own,bool $reservationPage=false,bool $
 <?php if ($w['description']): ?><p class="wish-description"><?= nl2br(e($w['description'])) ?></p><?php endif ?>
 <?php if ($w['productUrl']): ?><a class="shop-link" href="<?= e($w['productUrl']) ?>" target="_blank" rel="noopener noreferrer">Zum Produkt <?= icon('external') ?><span class="sr-only"> (öffnet neuen Tab)</span></a><?php endif ?>
 <div class="wish-actions" aria-live="polite">
-<?php if ($guest): ?><p class="field-help">Zum Reservieren bitte anmelden.</p><a class="button primary full" href="<?= e(url('page=login&returnList='.$l['id'])) ?>"><?= icon('heart') ?>Für mich reservieren</a>
-<?php elseif ($own): ?><a class="button secondary full" href="<?= e(url('page=wish&id='.$w['id'])) ?>"><?= icon('edit') ?>Wunsch bearbeiten</a>
+<?php if ($w['isReceived'] ?? false): ?><p class="purchase-badge purchased"><?= icon('check') ?>Bereits erhalten</p><?php if ($own): ?><a class="button secondary full" href="<?= e(url('page=wish&id='.$w['id'])) ?>"><?= icon('edit') ?>Wunsch bearbeiten</a><?= receivedControl($w) ?><?php endif ?>
+<?php elseif ($guest): ?><p class="field-help">Zum Reservieren bitte anmelden.</p><a class="button primary full" href="<?= e(url('page=login&returnList='.$l['id'])) ?>"><?= icon('heart') ?>Für mich reservieren</a>
+<?php elseif ($own): ?><a class="button secondary full" href="<?= e(url('page=wish&id='.$w['id'])) ?>"><?= icon('edit') ?>Wunsch bearbeiten</a><?= receivedControl($w) ?>
 <?php elseif ($reservationPage && ($w['reservedByMe'] ?? false)):
     $purchasePrice=isset($w['purchasePriceCents']) ? number_format($w['purchasePriceCents']/100,2,',','') : '';
     $selectedCategory=$w['reservationCategory'] ?? 'Sonstiges';$purchased=$w['isPurchased'] ?? false;
@@ -73,6 +74,12 @@ function wishCard(array $w,array $l,bool $own,bool $reservationPage=false,bool $
 <?php if ($w['reservedByMe'] || $w['available']>0): ?><form method="post" class="reservation-form" data-api="<?= e($GLOBALS['base']) ?>/api/index.php"><?= csrf() ?><?= hidden('action',$w['reservedByMe'] ? 'unreserve' : 'reserve') ?><?= hidden('id',$w['id']) ?><?= hidden('returnPage',$reservationPage ? 'reservations' : 'list') ?><button class="button <?= $w['reservedByMe'] ? 'secondary' : 'primary' ?> full"><?= icon($w['reservedByMe'] ? 'check' : 'heart') ?><?= $w['reservedByMe'] ? 'Reservierung freigeben' : ($w['quantity']>1 ? 'Eine Einheit reservieren' : 'Für mich reservieren') ?></button></form><?php else: ?><button class="button secondary full" disabled>Schon verplant</button><?php endif ?><?php endif ?>
 </div></div></article>
 <?php }
+
+function receivedControl(array $wish): string
+{
+    $received=$wish['isReceived'] ?? false;
+    return '<form method="post" class="received-control">'.csrf().hidden('action','setWishReceived').hidden('id',$wish['id']).hidden('received',$received ? 'no' : 'yes').'<button class="button secondary full">'.icon($received ? 'back' : 'check').($received ? 'Wieder als offen markieren' : 'Als erhalten markieren').'</button></form>';
+}
 
 function googleButton(string $purpose,string $label): string
 {
@@ -105,11 +112,12 @@ function activityFieldLabel(string $field): string
     return match ($field) {
         'title'=>'Titel', 'name'=>'Listenname', 'description'=>'Beschreibung', 'occasion'=>'Anlass',
         'eventDate'=>'Datum', 'cover'=>'Coverfarbe', 'image'=>'Bild', 'productUrl'=>'Produktlink',
-        'priceCents'=>'Preis', 'currency'=>'Währung', 'quantity'=>'Menge', 'listId'=>'Liste', 'ownerUserId'=>'Besitzer',
+        'isReceived'=>'Status', 'priceCents'=>'Preis', 'currency'=>'Währung', 'quantity'=>'Menge', 'listId'=>'Liste', 'ownerUserId'=>'Besitzer',
     };
 }
 function activityValue(string $field,mixed $value): string
 {
+    if ($field==='isReceived') { return $value ? 'Bereits erhalten' : 'Offen'; }
     if ($field==='priceCents') { return $value===null ? 'ohne Preis' : number_format($value/100,2,',','.').' €'; }
     if ($field==='quantity') { return $value.' Stück'; }
     if ($field==='cover') { return ['lavender'=>'Lavendel','peach'=>'Pfirsich','mint'=>'Minze','sky'=>'Himmel'][$value] ?? $value; }

@@ -71,6 +71,9 @@ fs.mkdirSync(artifacts, { recursive: true });
       );
     }
     await page.goto(sourcePage.url());
+    if (name.startsWith("received-") && name !== "received-all") {
+      await page.locator(".received-wishes > summary").click();
+    }
     if (name === "reservation-categories") {
       await page.locator(".recipient-reservations").evaluateAll((groups) => {
         for (const group of groups) group.open = true;
@@ -1046,6 +1049,142 @@ fs.mkdirSync(artifacts, { recursive: true });
       await gift.locator(".deletion-notice").innerText(),
       /Zweiter gelöschter Wunsch/,
     );
+    const receivedList = await api(owner, "saveList", {
+      name: "Erhaltene Geschenke",
+      occasion: "Anderes",
+    });
+    const completedWish = await api(owner, "saveWish", {
+      listId: receivedList.id,
+      title: "Erfüllter Wunsch",
+      price: "10",
+    });
+    const stillOpenWish = await api(owner, "saveWish", {
+      listId: receivedList.id,
+      title: "Weiterhin offen",
+      price: "20",
+    });
+    for (const wish of [completedWish, stillOpenWish]) {
+      await api(giver, "reserve", { id: wish.id });
+    }
+    await api(giver, "saveReservationDetails", {
+      id: completedWish.id,
+      category: "Nikolaus",
+      purchasePrice: "8,50",
+      purchased: true,
+    });
+    const sumPlanned = (state) =>
+      state.reservationSummary.reduce(
+        (sum, group) => sum + group.totalCents,
+        0,
+      );
+    const plannedBeforeReceived = sumPlanned(await api(giver, "state"));
+    await page.goto(base + "?page=list&id=" + receivedList.id);
+    await page
+      .locator("#reservation-" + completedWish.id)
+      .getByRole("button", { name: "Als erhalten markieren", exact: true })
+      .click();
+    await page
+      .getByText("Wunsch als erhalten markiert.", { exact: true })
+      .waitFor();
+    assert.equal(await page.locator("#open-wishes .wish-card").count(), 1);
+    assert.equal(
+      await page
+        .locator(".received-wishes")
+        .evaluate((element) => element.open),
+      false,
+    );
+    await page.locator(".received-wishes > summary").click();
+    const completedOwnerCard = page.locator(
+      ".received-wishes #reservation-" + completedWish.id,
+    );
+    await completedOwnerCard
+      .getByRole("button", { name: "Wieder als offen markieren", exact: true })
+      .waitFor();
+    await audit(page, "received-owner");
+    const receivedGuestContext = await browser.newContext({
+      javaScriptEnabled: false,
+    });
+    const receivedGuest = await receivedGuestContext.newPage();
+    for (const [viewer, path, role] of [
+      [gift, "?page=list&id=" + receivedList.id, "giver"],
+      [receivedGuest, "?page=share&id=" + receivedList.id, "guest"],
+    ]) {
+      await viewer.goto(base + path);
+      assert.equal(
+        await viewer
+          .locator(".received-wishes")
+          .evaluate((element) => element.open),
+        false,
+      );
+      await viewer.locator(".received-wishes > summary").click();
+      const completedCard = viewer.locator(
+        ".received-wishes #reservation-" + completedWish.id,
+      );
+      assert.match(await completedCard.innerText(), /Bereits erhalten/);
+      assert.equal(
+        await completedCard
+          .locator(
+            "button, .reservation-form, .availability, .received-control",
+          )
+          .count(),
+        0,
+      );
+      assert.equal(
+        await viewer
+          .locator("#open-wishes #reservation-" + stillOpenWish.id)
+          .count(),
+        1,
+      );
+      await audit(viewer, "received-" + role);
+    }
+    await gift.goto(base + "?page=reservations");
+    assert.equal(
+      await gift.locator("#reservation-" + completedWish.id).count(),
+      0,
+    );
+    assert.equal(
+      await gift.locator("#reservation-" + stillOpenWish.id).count(),
+      1,
+    );
+    assert.equal(
+      sumPlanned(await api(giver, "state")),
+      plannedBeforeReceived - 850,
+    );
+    // Native fragment links also reveal archived wishes from the activity feed.
+    await receivedGuest.goto(
+      base +
+        "?page=share&id=" +
+        receivedList.id +
+        "#reservation-" +
+        completedWish.id,
+    );
+    await receivedGuest
+      .locator("#reservation-" + completedWish.id)
+      .waitFor({ state: "visible" });
+    await completedOwnerCard
+      .getByRole("button", { name: "Wieder als offen markieren", exact: true })
+      .click();
+    await page.getByText("Wunsch ist wieder offen.", { exact: true }).waitFor();
+    assert.equal(await page.locator("#open-wishes .wish-card").count(), 2);
+    assert.equal(await page.locator(".received-wishes").count(), 0);
+    const restoredReceived = (await api(giver, "state")).wishes.find(
+      (wish) => wish.id === completedWish.id,
+    );
+    assert.equal(restoredReceived.isPurchased, true);
+    assert.equal(restoredReceived.purchasePriceCents, 850);
+    assert.equal(restoredReceived.reservationCategory, "Nikolaus");
+    assert.equal(sumPlanned(await api(giver, "state")), plannedBeforeReceived);
+    for (const wish of [completedWish, stillOpenWish]) {
+      await api(owner, "setWishReceived", { id: wish.id, received: true });
+    }
+    await page.goto(base + "?page=list&id=" + receivedList.id);
+    assert.equal(await page.locator("#open-wishes .wish-card").count(), 0);
+    assert.match(
+      await page.innerText("main"),
+      /Alle Wünsche auf dieser Liste sind bereits erhalten/,
+    );
+    await audit(page, "received-all");
+    await receivedGuestContext.close();
     await recipient.close();
     console.log(
       `OK: no-JS setup/CRUD/8 MB upload, public sharing/native/copy/login return, reservation flow, ${audits} axe/overflow audits, keyboard skip link, local resources`,
