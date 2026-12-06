@@ -365,6 +365,43 @@ def scenario(base):
  # Login rate limiting; repeated wrong attempts share an IP as in production.
  for i in range(10): guest.post('login',{'username':'missing','password':'wrong'},401)
  guest.post('login',{'username':'missing','password':'wrong'},429)
+ # Public owner-controlled received state and reversible hiding of reservations.
+ received_list=owner.post('saveList',{'name':'Erhalten <script>Liste</script>','occasion':'Anderes'},201)['id']
+ received_wish=owner.post('saveWish',{'listId':received_list,'title':'Geschenk <img src=x>','price':'10'},201)['id']
+ remaining=owner.post('saveWish',{'listId':received_list,'title':'Noch offen'},201)['id']
+ users[0].post('reserve',{'id':received_wish})
+ users[0].post('saveReservationDetails',{'id':received_wish,'category':'Nikolaus','purchasePrice':'5','purchased':True})
+ totals_before=sum(p['totalCents'] for p in users[0].get('state')[1]['data']['reservationSummary'])
+ guest.post('setWishReceived',{'id':received_wish,'received':True},401)
+ users[0].post('setWishReceived',{'id':received_wish,'received':True},403)
+ owner.post('setWishReceived',{'id':received_wish,'received':True},403,token='wrong')
+ owner.post('setWishReceived',{'id':received_wish,'received':'true'},422)
+ check(owner.request('api/index.php?action=setWishReceived&id='+received_wish)[0]==405,'Received status requires POST')
+ payload={'action':'setWishReceived','id':received_wish,'received':'yes','csrf':owner.csrf}
+ code,html,_=owner.request('index.php?page=list&id='+received_list,urllib.parse.urlencode(payload).encode(),{'Content-Type':'application/x-www-form-urlencoded'})
+ check(code==200 and b'Wunsch als erhalten markiert.' in html and b'<details class="received-wishes panel">' in html,'Owner native form marks received and initially collapses the completed section')
+ for viewer,path in [(owner,'index.php?page=list&id='+received_list),(users[0],'index.php?page=list&id='+received_list),(guest,'index.php?page=share&id='+received_list)]:
+  code,html,_=viewer.request(path)
+  open_html,archive=html.split(b'<details class="received-wishes panel">',1)
+  check(code==200 and received_wish.encode() not in open_html and received_wish.encode() in archive and remaining.encode() in open_html,'All viewers see received wishes separately below open wishes')
+  check(b'Geschenk &lt;img src=x&gt;' in archive and b'<img src=x>' not in html,'Received titles remain escaped')
+  if viewer is not owner: check(b'received-control' not in archive and b'reservation-form' not in archive and 'Für mich reservieren'.encode() not in archive,'Other viewers cannot mark or reserve received wishes')
+  check(b'Achtung, auf dieser Liste ist schon viel reserviert' not in html,'Received wishes do not affect the threshold warning')
+ own=users[0].get('state')[1]['data'];archived=next(w for w in own['wishes'] if w['id']==received_wish)
+ check(archived['isReceived'] is True and 'reservedByMe' not in archived and 'purchasePriceCents' not in archived,'Received state is public while archived reservation data stays out of the active projection')
+ check(sum(p['totalCents'] for p in own['reservationSummary'])==totals_before-500,'Received wish disappears from planned totals')
+ check(received_wish.encode() not in users[0].request('index.php?page=reservations')[1],'Received wish is absent from My Reservations HTML')
+ users[0].post('reserve',{'id':received_wish},409)
+ users[0].post('saveReservationDetails',{'id':received_wish,'category':'Ostern'},409)
+ owner.post('saveWish',{'id':received_wish,'listId':received_list,'title':'Edited received gift'})
+ check(next(w for w in owner.get('state')[1]['data']['wishes'] if w['id']==received_wish)['isReceived'] is True,'Editing does not reset received state')
+ owner.post('setWishReceived',{'id':received_wish,'received':False})
+ restored=next(w for w in users[0].get('state')[1]['data']['wishes'] if w['id']==received_wish)
+ check(restored['reservedByMe'] is True and restored['purchasePriceCents']==500 and restored['isPurchased'] is True and restored['reservationCategory']=='Nikolaus','Undo restores original private reservation details')
+ owner.post('setWishReceived',{'id':received_wish,'received':True})
+ owner.post('setWishReceived',{'id':remaining,'received':True})
+ check('Alle Wünsche auf dieser Liste sind bereits erhalten.'.encode() in guest.request('index.php?page=share&id='+received_list)[1],'List with only received wishes has an explicit empty-open state')
+ owner.post('deleteList',{'id':received_list,'confirm':'yes'})
  owner.post('deleteList',{'id':a,'confirm':'yes'})
  check(guest.request('index.php?page=share&id='+a)[0]==404,'Deleting a list invalidates its public link')
  owner.post('deleteAccount',{'currentPassword':'Changed1','confirm':'yes'})

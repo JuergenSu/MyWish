@@ -130,6 +130,10 @@ final class Store
             foreach ($s[$key] as $row) {
                 if (!is_array($row)) { throw new Problem(503, 'Ungültiger Datensatz.'); }
                 $allowed=$shape;
+                if ($key==='wishes' && array_key_exists('isReceived',$row)) {
+                    $allowed[]='isReceived';
+                    if (!is_bool($row['isReceived'])) { throw new Problem(503,'Ungültiger Erhalten-Status.'); }
+                }
                 if ($key==='users' && array_key_exists('isAdmin',$row)) { $allowed[]='isAdmin'; }
                 if ($key==='users' && array_key_exists('reservationNotices',$row)) {
                     $allowed[]='reservationNotices';

@@ -113,7 +113,7 @@ final class App
         $recipients=[];$now=self::now();
         foreach ($s['reservations'] as $reservation) {
             $wish=$wishes[$reservation['wishId']] ?? null;
-            if ($wish===null) { continue; }
+            if ($wish===null || ($wish['isReceived'] ?? false)) { continue; }
             $list=$lists[$wish['listId']];
             $recipients[$reservation['userId']][]=['id'=>$reservation['id'],'ownerUserId'=>$list['ownerUserId'],
                 'wishTitle'=>$wish['title'],'listTitle'=>$list['name'],'createdAt'=>$now];
@@ -124,10 +124,15 @@ final class App
             }
         } unset($user);
     }
+    private static function requireOpenWish(array $wish): void
+    {
+        if ($wish['isReceived'] ?? false) { throw new Problem(409,'Dieser Wunsch wurde bereits als erhalten markiert. Bitte die Liste aktualisieren.'); }
+    }
     private static function reservationNotices(array $state): array
     {
         $wishLists=[];$quantities=[];$reserved=[];$notices=[];
         foreach ($state['wishes'] as $wish) {
+            if ($wish['isReceived'] ?? false) { continue; }
             $listId=$wish['listId'];$wishLists[$wish['id']]=$listId;
             $quantities[$listId]=($quantities[$listId] ?? 0)+$wish['quantity'];
         }
@@ -156,7 +161,8 @@ final class App
             $wishes = []; $summary=[];
             foreach ($s['wishes'] as $w) {
                 $l = self::find($s['lists'], $w['listId']);
-                if ($l['ownerUserId'] !== $u['id']) {
+                $w['isReceived']=$w['isReceived'] ?? false;
+                if ($l['ownerUserId'] !== $u['id'] && !$w['isReceived']) {
                     $rs = array_filter($s['reservations'], fn($r)=>$r['wishId']===$w['id']);
                     $w['available'] = $w['quantity'] - count($rs);
                     $mine=array_values(array_filter($rs, fn($r)=>$r['userId']===$u['id']));
@@ -227,6 +233,7 @@ final class App
             foreach ($s['wishes'] as $wish) {
                 if ($wish['listId']!==$id) { continue; }
                 $item=array_intersect_key($wish,array_flip(['id','listId','title','description','priceCents','currency','productUrl','quantity']));
+                $item['isReceived']=$wish['isReceived'] ?? false;
                 $item['image']=$wish['image']!==null;
                 if (isset($wish['image']['sourceUrl'])) { $item['imageSourceUrl']=$wish['image']['sourceUrl']; }
                 $wishes[]=$item;
@@ -334,10 +341,19 @@ final class App
                     }
                     $qty=$in['quantity'] ?? '1';
                     if (!is_scalar($qty) || !preg_match('/^[1-9][0-9]?$/D',(string)$qty)) { throw new Problem(422,'Die Menge muss zwischen 1 und 99 liegen.'); }
-                    $w=['id'=>$id ?: self::id(),'listId'=>$listId,'title'=>self::text($in,'title',200,true),'description'=>self::text($in,'description',4000),'priceCents'=>self::money(self::text($in,'price',12)),'currency'=>'EUR','productUrl'=>$productUrl,'quantity'=>(int)$qty,'image'=>self::image($in,$old['image'] ?? null),'createdAt'=>$old['createdAt'] ?? self::now(),'updatedAt'=>self::now()];
+                    $w=['id'=>$id ?: self::id(),'listId'=>$listId,'title'=>self::text($in,'title',200,true),'description'=>self::text($in,'description',4000),'priceCents'=>self::money(self::text($in,'price',12)),'currency'=>'EUR','productUrl'=>$productUrl,'quantity'=>(int)$qty,'isReceived'=>$old['isReceived'] ?? false,'image'=>self::image($in,$old['image'] ?? null),'createdAt'=>$old['createdAt'] ?? self::now(),'updatedAt'=>self::now()];
                     // Jede Mengenänderung setzt Reservierungen zurück, unabhängig von ihrem Bestand.
                     if (isset($old) && $old['quantity']!==$w['quantity']) { $s['reservations']=array_values(array_filter($s['reservations'],fn($r)=>$r['wishId']!==$id)); }
                     self::upsert($s['wishes'],$w); return ['id'=>$w['id'],'listId'=>$listId,'message'=>'Wunsch gespeichert.'];
+                case 'setWishReceived':
+                    $w=self::find($s['wishes'],$id);self::owner($s,$w['listId'],$uid);
+                    $received=$in['received'] ?? null;
+                    if (!in_array($received,[true,false,'yes','no'],true)) { throw new Problem(422,'Bitte einen gültigen Erhalten-Status angeben.'); }
+                    $received=$received===true || $received==='yes';
+                    if (($w['isReceived'] ?? false)!==$received) {
+                        $w['isReceived']=$received;$w['updatedAt']=self::now();self::upsert($s['wishes'],$w);
+                    }
+                    return ['id'=>$id,'listId'=>$w['listId'],'isReceived'=>$received,'message'=>$received ? 'Wunsch als erhalten markiert.' : 'Wunsch ist wieder offen.'];
                 case 'deleteWish':
                     self::confirm($in); $w=self::find($s['wishes'],$id); self::owner($s,$w['listId'],$uid);
                     self::recordDeletedReservations($s,[$w]);
@@ -345,7 +361,7 @@ final class App
                     $s['reservations']=array_values(array_filter($s['reservations'],fn($r)=>$r['wishId']!==$id));
                     return ['listId'=>$w['listId'],'message'=>'Wunsch gelöscht.'];
                 case 'saveReservationDetails':
-                    $w=self::find($s['wishes'],$id);
+                    $w=self::find($s['wishes'],$id);self::requireOpenWish($w);
                     foreach ($s['reservations'] as &$reservation) {
                         if ($reservation['wishId']===$id && $reservation['userId']===$uid) {
                             $category=self::text($in,'category',30);$category=$category==='' ? 'Sonstiges' : $category;
@@ -360,7 +376,7 @@ final class App
                     }
                     throw new Problem(403,'Du kannst nur deine eigenen Reservierungen bearbeiten.');
                 case 'saveReservationCategory':
-                    self::find($s['wishes'],$id);
+                    $w=self::find($s['wishes'],$id);self::requireOpenWish($w);
                     foreach ($s['reservations'] as &$reservation) {
                         if ($reservation['wishId']===$id && $reservation['userId']===$uid) {
                             $category=self::text($in,'category',30);$category=$category==='' ? 'Sonstiges' : $category;
@@ -371,7 +387,7 @@ final class App
                     }
                     throw new Problem(403,'Du kannst nur die Kategorie deiner eigenen Reservierungen ändern.');
                 case 'setReservationPurchased':
-                    $w=self::find($s['wishes'],$id);
+                    $w=self::find($s['wishes'],$id);self::requireOpenWish($w);
                     foreach ($s['reservations'] as &$reservation) {
                         if ($reservation['wishId']===$id && $reservation['userId']===$uid) {
                             $value=array_key_exists('purchased',$in) ? $in['purchased'] : false;
@@ -382,7 +398,7 @@ final class App
                     }
                     throw new Problem(403,'Du kannst nur deine eigenen Reservierungen als gekauft markieren.');
                 case 'saveReservationPrice':
-                    $w=self::find($s['wishes'],$id);
+                    $w=self::find($s['wishes'],$id);self::requireOpenWish($w);
                     foreach ($s['reservations'] as &$reservation) {
                         if ($reservation['wishId']===$id && $reservation['userId']===$uid) {
                             $reservation['purchasePriceCents']=self::money(self::text($in,'purchasePrice',12));
@@ -396,6 +412,7 @@ final class App
                     $rs=array_filter($s['reservations'],fn($r)=>$r['wishId']===$id);
                     $mine=array_filter($rs,fn($r)=>$r['userId']===$uid);
                     if ($action==='reserve') {
+                        self::requireOpenWish($w);
                         if ($mine || count($rs)>=$w['quantity']) { throw new Problem(409,'Bereits reserviert. Bitte die Liste aktualisieren.'); }
                         $s['reservations'][]=['id'=>self::id(),'wishId'=>$id,'userId'=>$uid,'createdAt'=>self::now(),'purchasePriceCents'=>null,'isPurchased'=>false,'category'=>'Sonstiges'];
                     } else {
