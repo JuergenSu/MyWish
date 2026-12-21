@@ -75,7 +75,7 @@ if ($page==='list' && $state) {
     }
     if ($titleList===null) { $page='error';$error='Die Liste wurde nicht gefunden.';http_response_code(404); }
 }
-$pageTitle=$titleList!==null ? 'myWish - '.$titleList['name'].' von '.$titleList['ownerName'] : ($page==='activity' ? $siteName.' · Änderungen der letzten 24 Stunden' : $siteName.' · Wünsche verbinden');
+$pageTitle=$titleList!==null ? 'myWish - '.$titleList['name'].' von '.$titleList['ownerName'] : ($page==='activity' ? $siteName.' · Änderungen der letzten 30 Tage' : $siteName.' · Wünsche verbinden');
 $recentActivity=null;
 if ($state && $_SERVER['REQUEST_METHOD']==='GET' && $page==='activity') {
     try { $recentActivity=$app->recentActivity(); }
@@ -132,10 +132,10 @@ if (in_array($page,['setup','login','register'],true)):
 <section class="list-section"><div class="section-heading"><h2>Meine Listen <span class="count"><?= count($mine) ?></span></h2><span class="muted">Deine Wünsche, deine Vorfreude</span></div><div class="card-grid"><?php foreach ($mine as $l) { listCard($l,true); } ?><?php if (!$mine): ?><a class="new-card" href="<?= e(url('page=editList')) ?>"><span class="circle-plus"><?= icon('plus') ?></span><strong><?= $q ? 'Keine passende eigene Liste' : 'Deine erste Wunschliste' ?></strong><span>Ein Anlass, viele kleine Glücksmomente.</span></a><?php endif ?></div></section>
 <section class="list-section"><div class="section-heading"><h2>Freude schenken <span class="count"><?= count($others) ?></span></h2><span class="muted">Entdecke die Wünsche der anderen</span></div><div class="card-grid"><?php foreach ($others as $l) { listCard($l,false); } ?></div><?php if (!$others): ?><?= emptyState('Noch ganz viel Platz für Vorfreude',$q ? 'Keine Liste passt zu deiner Suche.' : 'Sobald andere ihre Listen erstellen, findest du sie hier. Alle angemeldeten Nutzer sehen jede Liste.') ?><?php endif ?></section>
 <?php elseif ($page==='activity' && $state && $recentActivity!==null): ?>
-<div class="page-heading"><div><span class="eyebrow">NEUIGKEITEN</span><h1 id="recent-heading">Änderungen der letzten 24 Stunden</h1></div></div>
+<div class="page-heading"><div><span class="eyebrow">NEUIGKEITEN</span><h1 id="recent-heading">Änderungen der letzten 30 Tage</h1></div></div>
 <section class="panel recent-activity" aria-labelledby="recent-heading">
 <p class="muted">Neue und geänderte Listen und Wünsche anderer Personen, mit direkten Links.</p>
-<?php if (!$recentActivity['entries']): ?><p>In den letzten 24 Stunden gibt es keine gespeicherten Änderungen anderer Personen.</p>
+<?php if (!$recentActivity['entries']): ?><p>In den letzten 30 Tagen gibt es keine gespeicherten Änderungen anderer Personen.</p>
 <?php else: ?><ul class="activity-list">
 <?php foreach ($recentActivity['entries'] as $event):
     $d=$event['details'] ?? null;$isWish=str_starts_with($event['type'],'wish');$target=$event['target'];

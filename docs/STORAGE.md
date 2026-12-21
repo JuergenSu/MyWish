@@ -169,13 +169,13 @@ Das sind Messwerte für diesen synthetischen Bestand mit warmem Dateicache, kein
 
 Reservierungen können additiv das private Feld `category` mit Ostern, Geburtstag, Nikolaus, Weihnachten oder Sonstiges enthalten. Fehlende Felder in bestehenden Daten werden beim Lesen als Sonstiges behandelt, ohne die Daten umzuschreiben. Das Feld liegt zusammen mit Kaufpreis und Kaufstatus in der Reservierungssammlung und ist damit bereits Bestandteil jeder Sicherung. Es ist kein Migrationslauf nötig.
 
-## Änderungsübersicht der letzten 24 Stunden
+## Änderungsübersicht der letzten 30 Tage
 
 Schema 4 erlaubt additiv `settings.activity` mit einem monotonen `sequence`-Zähler und höchstens 500 Ereignissen (`sequence`, `actorId`, `type`, `at`). Neue Objekt-Ereignisse enthalten optional `details` mit `id`, `listId`, `title`, `listTitle` und `changes`. `changes` enthält ausschließlich freigegebene öffentliche Listen-/Wunschfelder. Kurze Werte (Titel, Name, Preis in Cent, Menge, Anlass, Datum, Coverfarbe, Erhalten-Status) werden als before/after-Paar gespeichert; Beschreibung, Bild, Produktlink, Besitzer- oder Listenwechsel nur als null-Marker. Vollständige Beschreibungen, URLs und Bildbytes/-referenzen werden nicht kopiert. Das begrenzt die Größe des Protokolls.
 
 Die Ereignisse werden nach Bildkonvertierung aus dem validierten öffentlichen Datensatz abgeleitet und gemeinsam mit ihm über denselben Manifestwechsel aktiviert. Migrationen und reine updatedAt-Änderungen erzeugen keine Ereignisse. Reservierungs-, Kauf-, Kategorien-, Rollen- und Sitzungsänderungen bleiben ausgeschlossen. Alte Ereignisse ohne details bleiben gültig und werden ohne erfundene Details oder Ziele angezeigt.
 
-Die Übersicht liest ausschließlich Ereignisse von jetzt minus 86400 Sekunden bis jetzt und sortiert nach Zeitpunkt und Sequenz absteigend. Nur aktuell vorhandene Listen/Wünsche werden verlinkt; gelöschte Wünsche können auf die verbleibende Liste verweisen. Beim vollständigen 500er-Protokoll innerhalb des Fensters erscheint ein Begrenzungshinweis. Eigene Ereignisse und Ereignisse gelöschter Konten werden nicht angezeigt.
+Die Übersicht liest ausschließlich Ereignisse von jetzt minus 2592000 Sekunden bis jetzt und sortiert nach Zeitpunkt und Sequenz absteigend. Nur aktuell vorhandene Listen/Wünsche werden verlinkt; gelöschte Wünsche können auf die verbleibende Liste verweisen. Beim vollständigen 500er-Protokoll innerhalb des Fensters erscheint ein Begrenzungshinweis. Eigene Ereignisse und Ereignisse gelöschter Konten werden nicht angezeigt.
 
 Es gibt keine Schreiboperation beim Seitenbesuch. Der frühere private Benutzerwert activityCursor bleibt zur Datenkompatibilität erlaubt, wird aber ignoriert und nicht mehr aktualisiert. Sicherungen enthalten die neuen Details bereits in settings; keine neue Datei und kein gesonderter Migrationslauf sind erforderlich.
 

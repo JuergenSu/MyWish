@@ -913,7 +913,7 @@ fs.mkdirSync(artifacts, { recursive: true });
     );
     await page
       .getByRole("heading", {
-        name: "Änderungen der letzten 24 Stunden",
+        name: "Änderungen der letzten 30 Tage",
         level: 1,
       })
       .waitFor();

@@ -428,7 +428,7 @@ with tempfile.TemporaryDirectory(prefix='mywish-http-') as temp:
   for path in ['/','/mywish/']:
    scenario(f'http://127.0.0.1:{port}'+path)
    print('PASS copy deployment, permissions, privacy and races:',path)
-  # Rolling 24-hour history is detailed, linked, read-only and never consumed by visits.
+  # Rolling 30-day history is detailed, linked, read-only and never consumed by visits.
   activity_app=doc/'activity-test';shutil.copytree(ROOT,activity_app,ignore=shutil.ignore_patterns('.git','config.php','state.php','layout.php','lock.php','.artifacts','__pycache__'))
   (activity_app/'config.php').write_text("<?php return ['data'=>"+json.dumps(str(pathlib.Path(temp)/'data-activity'))+'];')
   activity_base=f'http://127.0.0.1:{port}/activity-test/'
@@ -436,7 +436,7 @@ with tempfile.TemporaryDirectory(prefix='mywish-http-') as temp:
   viewer.post('setup',{'name':'Viewer','username':'viewer','password':'abcdefgh','siteName':'Activity','registration':'open'},201)
   home=viewer.request('index.php')[1]
   check(b'class="panel recent-activity"' not in home and b'page=activity' in home,'Homepage links to the activity page instead of rendering its feed')
-  check('Änderungen der letzten 24 Stunden'.encode() in viewer.request('index.php?page=activity')[1],'Activity page uses a rolling 24-hour window immediately')
+  check('Änderungen der letzten 30 Tage'.encode() in viewer.request('index.php?page=activity')[1],'Activity page uses a rolling 30-day window immediately')
   actor=Client(activity_base);actor.post('register',{'name':'Neue <script>Person</script>','username':'actor','password':'abcdefgh'},201)
   activity_list=actor.post('saveList',{'name':'Ideas','occasion':'Anderes'},201)['id']
   activity_wishes=[actor.post('saveWish',{'listId':activity_list,'title':'New '+str(i)},201)['id'] for i in range(5)]
@@ -448,7 +448,7 @@ with tempfile.TemporaryDirectory(prefix='mywish-http-') as temp:
   for i,wish_id in enumerate(activity_wishes):
    check(('page=list&amp;id='+activity_list+'#reservation-'+wish_id).encode() in html and ('New '+str(i)).encode() in html,'Activity links directly to each added wish')
   check(b'Neue &lt;script&gt;Person&lt;/script&gt;' in html and b'<script>Person</script>' not in html,'Activity names are escaped')
-  check(viewer.request('index.php?page=activity')[1].count(b'Wunsch hinzugef')==5,'Refreshing does not consume the 24-hour history')
+  check(viewer.request('index.php?page=activity')[1].count(b'Wunsch hinzugef')==5,'Refreshing does not consume the 30-day history')
   viewer.request('index.php?page=list&id='+activity_list)
   check(viewer.request('index.php?page=activity')[1].count(b'Wunsch hinzugef')==5,'Visiting a list does not consume history')
   check(activity_manifest.read_bytes()==before_activity_read,'Activity and ordinary views never advance or write a visit cursor')

@@ -36,11 +36,11 @@ try {
     loginAs($a);denied(fn()=>$app->act('dismissReservationNotice',['id'=>$notice['id']]),404);
     $_SESSION=[];denied(fn()=>$app->act('dismissReservationNotice',['id'=>$notice['id']]),401);
     $store->transaction(function(&$s) {
-        foreach ($s['users'] as &$user) { foreach ($user['reservationNotices'] ?? [] as $i=>$notice) { $user['reservationNotices'][$i]['createdAt']=gmdate('c',time()-3*86400); } }unset($user);
+        foreach ($s['users'] as &$user) { foreach ($user['reservationNotices'] ?? [] as $i=>$notice) { $user['reservationNotices'][$i]['createdAt']=gmdate('c',time()-35*86400); } }unset($user);
         for ($i=0;$i<501;$i++) { $s['wishes'][]=array_replace($s['wishes'][0],['id'=>App::id(),'title'=>'Unreserved '.$i]); }
     });
     loginAs($b);$app=new App(new Store($root));
-    check(count($app->snapshot()['reservationNotices'])===1 && !in_array('wishRemoved',array_column($app->recentActivity()['entries'],'type'),true),'Private notices survive reopening, more than 24 hours and public history pruning');
+    check(count($app->snapshot()['reservationNotices'])===1 && !in_array('wishRemoved',array_column($app->recentActivity()['entries'],'type'),true),'Private notices survive reopening, more than 30 days and public history pruning');
     $log=$store->read(fn(&$s)=>$s['settings']['activity']);
     $app->act('dismissReservationNotice',['id'=>$notice['id']]);
     check((new App(new Store($root)))->snapshot()['reservationNotices']===[],'Acknowledgment persists across store reopenings');
