@@ -32,7 +32,7 @@ header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src '
     <h2>Was möchtest du machen?</h2>
     <ul class="guide-contents">
       <li><a href="#anmelden">Anmelden oder ein Konto erstellen</a></li>
-      <li><a href="#neuigkeiten">Änderungen der letzten 24 Stunden</a></li>
+      <li><a href="#neuigkeiten">Änderungen der letzten 30 Tage</a></li>
       <li><a href="#liste">Eine Wunschliste erstellen</a></li>
       <li><a href="#wunsch">Wünsche und Bilder hinzufügen</a></li>
       <li><a href="#teilen">Eine Liste teilen</a></li>
@@ -54,10 +54,10 @@ header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src '
   </section>
 
   <section class="panel guide-section" aria-labelledby="neuigkeiten">
-    <h2 id="neuigkeiten">Was hat sich in den letzten 24 Stunden geändert?</h2>
-    <p>Nach der Anmeldung findest du oben zwischen „Alle Listen“ und „Meine Reservierungen“ den Menüpunkt „Änderungen“. Er öffnet die Seite „Änderungen der letzten 24 Stunden“. Alle Einträge werden direkt angezeigt, die neuesten zuerst. Dort stehen einzelne neue oder geänderte Listen und Wünsche mit Namen und Uhrzeit. Tippe auf den Namen einer Liste oder eines Wunsches, um ihn zu öffnen.</p>
+    <h2 id="neuigkeiten">Was hat sich in den letzten 30 Tagen geändert?</h2>
+    <p>Nach der Anmeldung findest du oben zwischen „Alle Listen“ und „Meine Reservierungen“ den Menüpunkt „Änderungen“. Er öffnet die Seite „Änderungen der letzten 30 Tage“. Alle Einträge werden direkt angezeigt, die neuesten zuerst. Dort stehen einzelne neue oder geänderte Listen und Wünsche mit Namen und Uhrzeit. Tippe auf den Namen einer Liste oder eines Wunsches, um ihn zu öffnen.</p>
     <p>Bei Änderungen steht dabei, was geändert wurde. Zum Beispiel siehst du den vorherigen und den neuen Preis oder die geänderte Menge. Bei einem neuen Bild, einer Beschreibung oder einem Produktlink steht nur, dass dieses Feld geändert wurde. Gelöschte Einträge werden benannt; du kannst nur noch vorhandene Listen und Wünsche öffnen.</p>
-    <p>Die Einträge bleiben bei weiteren Besuchen sichtbar, solange sie noch keine 24 Stunden alt sind. Eigene Änderungen, Reservierungen und Kaufdaten anderer Personen erscheinen nicht. Bei älteren Protokolleinträgen können Details fehlen. Wenn besonders viel passiert ist, kann die Übersicht begrenzt sein.</p>
+    <p>Die Einträge bleiben bei weiteren Besuchen sichtbar, solange sie noch keine 30 Tage alt sind. Eigene Änderungen, Reservierungen und Kaufdaten anderer Personen erscheinen nicht. Bei älteren Protokolleinträgen können Details fehlen. Wenn besonders viel passiert ist, kann die Übersicht begrenzt sein.</p>
   </section>
   <section class="panel guide-section" aria-labelledby="liste">
     <h2 id="liste">2. Eine Wunschliste erstellen</h2>
@@ -119,7 +119,7 @@ header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src '
     <p>Tippe auf die Überschrift einer Person, um ihre Reservierungen ein- oder auszuklappen. Name und Anzahl bleiben sichtbar. Die Gruppen sind zunächst eingeklappt. Das Ein- und Ausklappen funktioniert auch ohne JavaScript.</p>
     <h3>Ein reservierter Wunsch wurde gelöscht</h3>
     <p>Wenn jemand einen Wunsch löscht, den du reserviert hattest, siehst du oben unter „Meine Reservierungen“ einen gelben Hinweis. Dort stehen der Wunsch und die Liste. Das gilt auch, wenn die ganze Liste gelöscht wurde. Den Hinweis siehst nur du.</p>
-    <p>Der gelöschte Wunsch steht nicht mehr in der Liste oder deinen Reservierungen und wird nicht mehr in den Summen mitgerechnet. Der Hinweis bleibt auch nach 24 Stunden und nach dem Abmelden erhalten. Tippe auf „Verstanden“, um ihn zu entfernen. Die Person, der die Liste gehört, erfährt weiterhin nicht, wer reserviert hatte.</p>
+    <p>Der gelöschte Wunsch steht nicht mehr in der Liste oder deinen Reservierungen und wird nicht mehr in den Summen mitgerechnet. Der Hinweis bleibt auch nach 30 Tagen und nach dem Abmelden erhalten. Tippe auf „Verstanden“, um ihn zu entfernen. Die Person, der die Liste gehört, erfährt weiterhin nicht, wer reserviert hatte.</p>
     <p>Markiert der Besitzer einen Wunsch als erhalten, verschwindet er aus „Meine Reservierungen“ und den Beträgen und Zählern. Die bisherigen Reservierungsdaten bleiben für ein mögliches Rückgängigmachen gespeichert. Dein privater Haken „Schon gekauft“ ist davon unabhängig: Er teilt dem Besitzer nicht mit, was du gekauft hast.</p>
     <h3>Kategorie wählen</h3>
     <p>Bei jeder Reservierung kannst du „Ostern“, „Geburtstag“, „Nikolaus“, „Weihnachten“ oder „Sonstiges“ wählen. Ohne Auswahl gilt „Sonstiges“, auch bei älteren Reservierungen. Die Kategorie siehst nur du. Sie ist unabhängig vom Anlass der Wunschliste.</p>

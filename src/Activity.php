@@ -109,7 +109,7 @@ final class Activity
     public static function recent(array $state,string $userId,?int $now=null): array
     {
         $log=$state['settings']['activity'] ?? ['sequence'=>0,'events'=>[]];
-        $now ??= time();$cutoff=$now-86400;$entries=[];$times=[];
+        $now ??= time();$cutoff=$now-30*86400;$entries=[];$times=[];
         $users=array_column($state['users'],null,'id');
         $lists=array_column($state['lists'],null,'id');$wishes=array_column($state['wishes'],null,'id');
         foreach ($log['events'] as $event) {

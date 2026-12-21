@@ -28,7 +28,7 @@ try {
     check($feed['entries'][0]['details']['id']===$new[4],'Newest sequence appears first when timestamps match');
     check($feed['entries'][0]['target']===['listId'=>$list,'wishId'=>$new[4]],'Wish activity points to the actual list and wish');
     check($feed['entries'][0]['details']['title']==='Neu 4','New wish has its recorded title');
-    $before=file_get_contents($manifest);check($app->recentActivity()===$feed && (new App(new Store($root)))->recentActivity()===$feed,'Refresh and reopening do not consume the last 24 hours');
+    $before=file_get_contents($manifest);check($app->recentActivity()===$feed && (new App(new Store($root)))->recentActivity()===$feed,'Refresh and reopening do not consume the last 30 days');
     check(file_get_contents($manifest)===$before,'Legacy cursors are ignored without being rewritten');
     $newUser=App::id();$store->transaction(function(&$s) use ($newUser) { $s['users'][]=array_replace($s['users'][0],['id'=>$newUser,'username'=>'new-person','name'=>'Neue Person']); });
     check($app->recentActivity()['entries'][0]['type']==='userRegistered','Registration remains visible without profile details');
@@ -63,9 +63,9 @@ try {
     $_SESSION=['userId'=>$b,'version'=>3];$removed=array_filter($app->recentActivity()['entries'],fn($e)=>($e['details']['listId'] ?? '')===$temporary);
     check(count($removed)===4 && array_filter($removed,fn($e)=>$e['target']!==null)===[],'Deleted lists and wishes never leave broken targets');
     $state=$store->verify();$now=strtotime('2026-11-30T12:00:00+00:00');$template=$state['settings']['activity']['events'][0];$window=[];
-    foreach ([$now-86400,$now-86401,$now,$now+1] as $i=>$timestamp) { $window[]=array_replace($template,['sequence'=>$i+1,'at'=>gmdate('c',$timestamp),'actorId'=>$a]); }
-    $state['settings']['activity']=['sequence'=>4,'events'=>$window];
-    check(array_column(Activity::recent($state,$b,$now)['entries'],'sequence')===[3,1],'Exactly 24 hours is included, older and future entries are excluded');
+    foreach ([$now-30*86400,$now-30*86400-1,$now-25*86400,$now,$now+1] as $i=>$timestamp) { $window[]=array_replace($template,['sequence'=>$i+1,'at'=>gmdate('c',$timestamp),'actorId'=>$a]); }
+    $state['settings']['activity']=['sequence'=>5,'events'=>$window];
+    check(array_column(Activity::recent($state,$b,$now)['entries'],'sequence')===[4,3,1],'Entries 25 and exactly 30 days old are included; older and future entries are excluded');
     check(activityValue('priceCents',250)==='2,50 €' && activityValue('priceCents',null)==='ohne Preis','Price values are human-readable');
     check(activityTime('2026-11-30T12:00:00+00:00')==='30.11.2026 13:00','Times are displayed in Europe/Berlin');
     $legacy=['sequence'=>1,'actorId'=>$a,'type'=>'wishUpdated','at'=>gmdate('c')];$state['settings']['activity']=['sequence'=>1,'events'=>[$legacy]];
@@ -83,5 +83,5 @@ try {
     $bad=$log;$bad['events'][0]['type']='reservationAdded';denied(fn()=>Activity::validate($bad),503);
     $bad=$log;$bad['events'][0]['sequence']=0;denied(fn()=>Activity::validate($bad),503);
     check(!array_key_exists('activityCursor',$app->snapshot()['user']),'Unused legacy cursor remains private');
-    echo "OK: $checks 24-hour activity/detail/privacy checks\n";
+    echo "OK: $checks 30-day activity/detail/privacy checks\n";
 } finally { removeTestTree($root); }
