@@ -85,7 +85,7 @@ $flash=$_SESSION['flash'] ?? ''; unset($_SESSION['flash']);
 ?>
 <!doctype html>
 <html lang="de">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#635bdb"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="<?= e($siteName) ?>"><title><?= e($pageTitle) ?></title><link rel="icon" href="<?= e($base) ?>/assets/favicon.svg" type="image/svg+xml"><link rel="manifest" href="<?= e($base) ?>/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="<?= e($base) ?>/assets/icons/apple-touch-icon.png"><link rel="stylesheet" href="<?= e($base) ?>/assets/css/app.css?v=received-wishes"><script src="<?= e($base) ?>/assets/js/app.js?v=reservation-notice" defer></script><script src="<?= e($base) ?>/assets/js/install.js" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#635bdb"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="<?= e($siteName) ?>"><title><?= e($pageTitle) ?></title><link rel="icon" href="<?= e($base) ?>/assets/favicon.svg" type="image/svg+xml"><link rel="manifest" href="<?= e($base) ?>/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="<?= e($base) ?>/assets/icons/apple-touch-icon.png"><link rel="stylesheet" href="<?= e($base) ?>/assets/css/app.css?v=activity-date-groups"><script src="<?= e($base) ?>/assets/js/app.js?v=reservation-notice" defer></script><script src="<?= e($base) ?>/assets/js/install.js" defer></script></head>
 <body>
 <a class="skip" href="#main">Zum Inhalt</a>
 <?php if ($settings): ?>
@@ -136,17 +136,18 @@ if (in_array($page,['setup','login','register'],true)):
 <section class="panel recent-activity" aria-labelledby="recent-heading">
 <p class="muted">Neue und geänderte Listen und Wünsche anderer Personen, mit direkten Links.</p>
 <?php if (!$recentActivity['entries']): ?><p>In den letzten 30 Tagen gibt es keine gespeicherten Änderungen anderer Personen.</p>
-<?php else: ?><ul class="activity-list">
-<?php foreach ($recentActivity['entries'] as $event):
+<?php else: foreach (activityByDate($recentActivity['entries']) as $activityDate=>$dayEntries): ?>
+<section class="activity-day" aria-labelledby="activity-day-<?= e($activityDate) ?>"><h2 id="activity-day-<?= e($activityDate) ?>"><time datetime="<?= e($activityDate) ?>"><?= e(dateDE($activityDate)) ?></time></h2><ul class="activity-list">
+<?php foreach ($dayEntries as $event):
     $d=$event['details'] ?? null;$isWish=str_starts_with($event['type'],'wish');$target=$event['target'];
     $link=$target ? url('page=list&id='.$target['listId'].($target['wishId'] ? '#reservation-'.$target['wishId'] : '')) : null;
     $subjectLink=$link && (!$isWish || $event['targetIsWish']); ?>
-<li class="activity-entry"><div class="activity-meta"><strong><?= e($event['name']) ?></strong><time datetime="<?= e($event['at']) ?>"><?= e(activityTime($event['at'])) ?></time></div>
+<li class="activity-entry"><div class="activity-meta"><strong><?= e($event['name']) ?></strong><time datetime="<?= e($event['at']) ?>"><?= e(activityTime($event['at'],'H:i')) ?></time></div>
 <p><?= e(activityDescription($event['type'])) ?><?php if ($d): ?>: <?php if ($subjectLink): ?><a href="<?= e($link) ?>"><?= e($d['title']) ?></a><?php else: ?><strong><?= e($d['title']) ?></strong><?php endif ?><?php endif ?></p>
 <?php if ($d && $isWish): ?><p class="field-help">Liste: <?php if ($target): ?><a href="<?= e(url('page=list&id='.$target['listId'])) ?>"><?= e($d['listTitle']) ?></a><?php else: ?><?= e($d['listTitle']) ?><?php endif ?></p><?php endif ?>
 <?php if ($d && $d['changes']): ?><ul class="activity-changes"><?php foreach ($d['changes'] as $field=>$change): ?><li><?= e(activityFieldLabel($field)) ?><?php if ($change===null): ?> geändert<?php else: ?>: <?= e(activityValue($field,$change['before'])) ?> → <?= e(activityValue($field,$change['after'])) ?><?php endif ?></li><?php endforeach ?></ul>
 <?php elseif (!$d && $event['type']!=='userRegistered'): ?><p class="field-help">Für diesen älteren Eintrag wurden noch keine Details gespeichert.</p><?php endif ?>
-</li><?php endforeach ?></ul><?php endif ?>
+</li><?php endforeach ?></ul></section><?php endforeach; endif ?>
 <?php if ($recentActivity['limited']): ?><p class="field-help">Die Übersicht ist auf 500 gespeicherte Änderungen begrenzt. Weitere Änderungen können fehlen.</p><?php endif ?>
 </section>
 <?php elseif ($page==='editList' && $state):

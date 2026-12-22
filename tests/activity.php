@@ -68,6 +68,15 @@ try {
     check(array_column(Activity::recent($state,$b,$now)['entries'],'sequence')===[4,3,1],'Entries 25 and exactly 30 days old are included; older and future entries are excluded');
     check(activityValue('priceCents',250)==='2,50 €' && activityValue('priceCents',null)==='ohne Preis','Price values are human-readable');
     check(activityTime('2026-11-30T12:00:00+00:00')==='30.11.2026 13:00','Times are displayed in Europe/Berlin');
+    $days=activityByDate([
+        ['at'=>'2026-12-01T00:15:00+00:00','sequence'=>3],
+        ['at'=>'2026-11-30T23:30:00+00:00','sequence'=>2],
+        ['at'=>'2026-11-30T22:30:00+00:00','sequence'=>1],
+    ]);
+    check(array_keys($days)===['2026-12-01','2026-11-30'],'Groups use Berlin calendar days, newest day first');
+    check(array_column($days['2026-12-01'],'sequence')===[3,2] && array_column($days['2026-11-30'],'sequence')===[1],'Entries across UTC midnight share the correct local day without reordering or duplication');
+    check(array_keys(activityByDate([['at'=>'2026-07-01T22:30:00+00:00']]))===['2026-07-02'],'Summer time also uses the correct local calendar day');
+    check(activityTime('2026-11-30T23:30:00+00:00','H:i')==='00:30' && activityByDate([])===[],'Grouped entries show local clock time and empty feeds produce no groups');
     $legacy=['sequence'=>1,'actorId'=>$a,'type'=>'wishUpdated','at'=>gmdate('c')];$state['settings']['activity']=['sequence'=>1,'events'=>[$legacy]];
     Activity::validate($state['settings']['activity']);$legacyFeed=Activity::recent($state,$b);
     check(count($legacyFeed['entries'])===1 && !isset($legacyFeed['entries'][0]['details']) && $legacyFeed['entries'][0]['target']===null,'Old events remain visible without invented titles, values or targets');
