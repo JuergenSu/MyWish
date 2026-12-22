@@ -1918,9 +1918,16 @@ legend {
   margin-block: 24px;
   overflow-wrap: anywhere;
 }
-.recent-activity h2 {
-  font-size: 1.3rem;
-  margin-bottom: 16px;
+.activity-day {
+  margin-top: 24px;
+}
+.activity-day + .activity-day {
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+}
+.activity-day > h2 {
+  font-size: 1.1rem;
+  margin-bottom: 12px;
 }
 .recent-activity ul {
   padding-left: 24px;

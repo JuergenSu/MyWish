@@ -952,6 +952,40 @@ fs.mkdirSync(artifacts, { recursive: true });
       entryCount,
     );
     assert.equal(await activity.locator("details, summary").count(), 0);
+    const activityDates = await activity
+      .locator(".activity-day")
+      .evaluateAll((groups) =>
+        groups.map((group) => ({
+          date: group.querySelector("h2 time").dateTime,
+          heading: group.querySelector("h2 time").textContent,
+          events: Array.from(
+            group.querySelectorAll(".activity-meta time"),
+            (time) => ({ instant: time.dateTime, clock: time.textContent }),
+          ),
+        })),
+      );
+    assert.ok(activityDates.length > 0);
+    assert.deepEqual(
+      activityDates.map((group) => group.date),
+      activityDates.map((group) => group.date).sort().reverse(),
+    );
+    assert.equal(
+      activityDates.reduce((count, group) => count + group.events.length, 0),
+      entryCount,
+    );
+    const berlinDate = new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "Europe/Berlin",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+    for (const group of activityDates) {
+      assert.equal(group.heading, group.date.split("-").reverse().join("."));
+      for (const event of group.events) {
+        assert.equal(berlinDate.format(new Date(event.instant)), group.date);
+        assert.match(event.clock, /^\d{2}:\d{2}$/);
+      }
+    }
     await audit(page, "recent-activity");
     await activity
       .getByRole("link", { name: "Geschenk 15", exact: true })

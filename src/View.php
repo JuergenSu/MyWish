@@ -103,9 +103,16 @@ function activityDescription(string $type): string
         'wishAdded'=>'Wunsch hinzugefügt', 'wishUpdated'=>'Wunsch geändert', 'wishRemoved'=>'Wunsch gelöscht',
     };
 }
-function activityTime(string $iso): string
+function activityTime(string $iso,string $format='d.m.Y H:i'): string
 {
-    return (new DateTimeImmutable($iso))->setTimezone(new DateTimeZone('Europe/Berlin'))->format('d.m.Y H:i');
+    return (new DateTimeImmutable($iso))->setTimezone(new DateTimeZone('Europe/Berlin'))->format($format);
+}
+function activityByDate(array $entries): array
+{
+    $groups=[];
+    foreach ($entries as $entry) { $groups[activityTime($entry['at'],'Y-m-d')][]=$entry; }
+    krsort($groups,SORT_STRING);
+    return $groups;
 }
 function activityFieldLabel(string $field): string
 {
