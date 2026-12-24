@@ -1250,6 +1250,13 @@ fs.mkdirSync(artifacts, { recursive: true });
       sumPlanned(await api(giver, "state")),
       plannedBeforeReceived - 850,
     );
+    // Refresh the guest's private snapshot after the owner makes the archive public.
+    // A fragment-only navigation would otherwise keep the old document unchanged.
+    await receivedGuest.reload();
+    assert.equal(
+      await receivedGuest.locator(".received-wishes #reservation-" + completedWish.id).count(),
+      1,
+    );
     // Native fragment links also reveal archived wishes from the activity feed.
     await receivedGuest.goto(
       base +
