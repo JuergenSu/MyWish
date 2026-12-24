@@ -1237,6 +1237,48 @@ fs.mkdirSync(artifacts, { recursive: true });
       (await api(giver, "state")).wishes.some((wish) => wish.id === completedWish.id),
       true,
     );
+    // With JavaScript, toggling either way saves immediately without a button.
+    // The existing owner context above still verifies the no-JavaScript fallback.
+    const autoSaveContext = await browser.newContext({
+      storageState: await owner.storageState(),
+      viewport: { width: 360, height: 1000 },
+    });
+    const autoSavePage = await autoSaveContext.newPage();
+    await autoSavePage.goto(base + "?page=list&id=" + receivedList.id);
+    await autoSavePage.locator(".received-wishes > summary").click();
+    const autoSaveForm = autoSavePage.locator("#received-visibility");
+    const autoSaveCheckbox = autoSaveForm.getByLabel("Für alle sichtbar", { exact: true });
+    assert.equal(await autoSaveForm.getByRole("button").count(), 0);
+    assert.equal(await autoSaveForm.locator(".autosave-help").isVisible(), true);
+    assert.equal(await autoSaveCheckbox.isChecked(), true);
+    await autoSaveCheckbox.uncheck();
+    await autoSavePage
+      .getByText("Erhaltene Wünsche sind nur für dich sichtbar.", { exact: true })
+      .waitFor();
+    assert.equal(
+      (await api(owner, "state")).lists.find((list) => list.id === receivedList.id).receivedVisibleToAll,
+      false,
+    );
+    await receivedGuest.reload();
+    assert.equal(await receivedGuest.locator(".received-wishes").count(), 0);
+    await autoSavePage.reload();
+    assert.equal(await autoSaveCheckbox.isChecked(), false);
+    if (!(await autoSavePage.locator(".received-wishes").evaluate((element) => element.open)))
+      await autoSavePage.locator(".received-wishes > summary").click();
+    await autoSaveCheckbox.press("Space");
+    await autoSavePage
+      .getByText("Erhaltene Wünsche sind für alle sichtbar.", { exact: true })
+      .waitFor();
+    assert.equal(
+      (await api(owner, "state")).lists.find((list) => list.id === receivedList.id).receivedVisibleToAll,
+      true,
+    );
+    await receivedGuest.reload();
+    assert.equal(
+      await receivedGuest.locator(".received-wishes #reservation-" + completedWish.id).count(),
+      1,
+    );
+    await autoSaveContext.close();
     await gift.goto(base + "?page=reservations");
     assert.equal(
       await gift.locator("#reservation-" + completedWish.id).count(),
