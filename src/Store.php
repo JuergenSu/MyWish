@@ -130,6 +130,10 @@ final class Store
             foreach ($s[$key] as $row) {
                 if (!is_array($row)) { throw new Problem(503, 'Ungültiger Datensatz.'); }
                 $allowed=$shape;
+                if ($key==='lists' && array_key_exists('receivedVisibleToAll',$row)) {
+                    $allowed[]='receivedVisibleToAll';
+                    if (!is_bool($row['receivedVisibleToAll'])) { throw new Problem(503,'Ungültige Sichtbarkeit erhaltener Wünsche.'); }
+                }
                 if ($key==='wishes' && array_key_exists('isReceived',$row)) {
                     $allowed[]='isReceived';
                     if (!is_bool($row['isReceived'])) { throw new Problem(503,'Ungültiger Erhalten-Status.'); }

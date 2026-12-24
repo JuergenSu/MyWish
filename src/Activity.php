@@ -64,7 +64,7 @@ final class Activity
         // Migrating existing data is not an application event.
         if ($before===null || $state['settings']===null) { return; }
         $log=$before['settings']['activity'] ?? ['sequence'=>0,'events'=>[]];
-        $users=array_column($state['users'],null,'id');$pending=[];
+        $users=array_column($state['users'],null,'id');$pending=[];$hiddenDeleted=[];
         $oldUsers=array_column($before['users'],null,'id');
         foreach ($users as $id=>$user) { if (!isset($oldUsers[$id])) { $pending[]=['type'=>'userRegistered','actorId'=>$id]; } }
         $lists=array_column($state['lists'],null,'id')+array_column($before['lists'],null,'id');
@@ -87,6 +87,9 @@ final class Activity
             }
             foreach ($old as $id=>$row) {
                 if (!isset($current[$id])) {
+                    if ($table==='wishes' && ($row['isReceived'] ?? false) && !($lists[$row['listId']]['receivedVisibleToAll'] ?? true)) {
+                        $hiddenDeleted[$id]=true;continue;
+                    }
                     $actor=$table==='lists' ? $row['ownerUserId'] : $lists[$row['listId']]['ownerUserId'];
                     if (isset($users[$actor])) {
                         $listId=$table==='lists' ? $id : $row['listId'];
@@ -97,7 +100,7 @@ final class Activity
             }
         }
         // Account deletion removes its activity identifiers from the active dataset.
-        $log['events']=array_values(array_filter($log['events'],fn($e)=>isset($users[$e['actorId']])));
+        $log['events']=array_values(array_filter($log['events'],fn($e)=>isset($users[$e['actorId']]) && !(str_starts_with($e['type'],'wish') && isset($hiddenDeleted[$e['details']['id'] ?? '']))));
         foreach ($pending as $event) {
             if ($log['sequence']===PHP_INT_MAX) { throw new Problem(503,'Der Änderungszähler ist ausgeschöpft.'); }
             $log['events'][]=['sequence'=>++$log['sequence'],'at'=>gmdate('c')]+$event;
@@ -119,6 +122,7 @@ final class Activity
             $event['name']=$users[$actor]['name'];$event['target']=null;$event['targetIsWish']=false;
             if (isset($event['details'])) {
                 $d=$event['details'];$wish=str_starts_with($event['type'],'wish') ? ($wishes[$d['id']] ?? null) : null;
+                if ($wish && ($wish['isReceived'] ?? false) && isset($lists[$wish['listId']]) && !($lists[$wish['listId']]['receivedVisibleToAll'] ?? true) && $lists[$wish['listId']]['ownerUserId']!==$userId) { continue; }
                 if ($wish && isset($lists[$wish['listId']])) { $event['target']=['listId'=>$wish['listId'],'wishId'=>$wish['id']];$event['targetIsWish']=true; }
                 elseif (isset($lists[$d['listId']])) { $event['target']=['listId'=>$d['listId'],'wishId'=>null]; }
             }
