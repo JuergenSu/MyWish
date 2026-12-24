@@ -44,6 +44,11 @@ function reservationStatus(form, state) {
   button.disabled = !state.reservedByMe && state.available === 0;
   if (button.disabled) button.textContent = "Schon verplant";
 }
+// Die Sichtbarkeit wird beim Umschalten mit dem geschützten Formular gespeichert.
+document.querySelectorAll("#received-visibility").forEach((form) => {
+  form.querySelector(".autosave-help").hidden = false;
+  form.elements.visible.addEventListener("change", () => form.requestSubmit());
+});
 document.querySelectorAll("form").forEach((form) => {
   form.addEventListener("submit", async (event) => {
     if (

@@ -1994,6 +1994,6 @@ legend {
 .received-visibility .field-help {
   margin: 0;
 }
-.received-visibility > button {
+.received-visibility > noscript {
   justify-self: start;
 }
