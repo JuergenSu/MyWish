@@ -72,7 +72,12 @@ fs.mkdirSync(artifacts, { recursive: true });
     }
     await page.goto(sourcePage.url());
     if (name.startsWith("received-") && name !== "received-all") {
-      await page.locator(".received-wishes > summary").click();
+      const archive = page.locator(".received-wishes");
+      if (
+        (await archive.count()) &&
+        !(await archive.evaluate((element) => element.open))
+      )
+        await archive.locator(":scope > summary").click();
     }
     if (name === "reservation-categories") {
       await page.locator(".recipient-reservations").evaluateAll((groups) => {
@@ -1113,6 +1118,11 @@ fs.mkdirSync(artifacts, { recursive: true });
       );
     const plannedBeforeReceived = sumPlanned(await api(giver, "state"));
     await page.goto(base + "?page=list&id=" + receivedList.id);
+    assert.equal(await page.locator(".received-wishes .wish-card").count(), 0);
+    assert.equal(
+      await page.getByLabel("Für alle sichtbar", { exact: true }).isChecked(),
+      true,
+    );
     await page
       .locator("#reservation-" + completedWish.id)
       .getByRole("button", { name: "Als erhalten markieren", exact: true })
@@ -1171,6 +1181,62 @@ fs.mkdirSync(artifacts, { recursive: true });
       );
       await audit(viewer, "received-" + role);
     }
+    const visibility = page.locator("#received-visibility");
+    const visibilityCheckbox = visibility.getByLabel("Für alle sichtbar", { exact: true });
+    const saveVisibility = visibility.getByRole("button", {
+      name: "Sichtbarkeit speichern",
+      exact: true,
+    });
+    assert.equal(await visibilityCheckbox.isChecked(), true);
+    await visibilityCheckbox.uncheck();
+    await saveVisibility.click();
+    await page
+      .getByText("Erhaltene Wünsche sind nur für dich sichtbar.", { exact: true })
+      .waitFor();
+    assert.equal(await visibilityCheckbox.isChecked(), false);
+    assert.equal(await completedOwnerCard.count(), 1);
+    await page.reload();
+    assert.equal(await visibilityCheckbox.isChecked(), false);
+    for (const [viewer, path] of [
+      [gift, "?page=list&id=" + receivedList.id],
+      [receivedGuest, "?page=share&id=" + receivedList.id],
+    ]) {
+      await viewer.goto(base + path);
+      assert.equal(
+        await viewer.locator(".received-wishes, .received-visibility").count(),
+        0,
+      );
+      assert.equal(
+        await viewer.locator("#reservation-" + completedWish.id).count(),
+        0,
+      );
+      assert.equal(
+        await viewer.locator("#reservation-" + stillOpenWish.id).count(),
+        1,
+      );
+    }
+    assert.equal(
+      (await api(giver, "state")).wishes.some((wish) => wish.id === completedWish.id),
+      false,
+    );
+    await gift.goto(base + "?page=activity");
+    assert.equal(
+      (await gift.locator(".recent-activity").innerText()).includes("Erfüllter Wunsch"),
+      false,
+    );
+    await audit(page, "received-visibility-private");
+    await audit(receivedGuest, "received-hidden-guest");
+    if (!(await page.locator(".received-wishes").evaluate((element) => element.open)))
+      await page.locator(".received-wishes > summary").click();
+    await visibilityCheckbox.check();
+    await saveVisibility.click();
+    await page
+      .getByText("Erhaltene Wünsche sind für alle sichtbar.", { exact: true })
+      .waitFor();
+    assert.equal(
+      (await api(giver, "state")).wishes.some((wish) => wish.id === completedWish.id),
+      true,
+    );
     await gift.goto(base + "?page=reservations");
     assert.equal(
       await gift.locator("#reservation-" + completedWish.id).count(),
@@ -1183,6 +1249,13 @@ fs.mkdirSync(artifacts, { recursive: true });
     assert.equal(
       sumPlanned(await api(giver, "state")),
       plannedBeforeReceived - 850,
+    );
+    // Refresh the guest's private snapshot after the owner makes the archive public.
+    // A fragment-only navigation would otherwise keep the old document unchanged.
+    await receivedGuest.reload();
+    assert.equal(
+      await receivedGuest.locator(".received-wishes #reservation-" + completedWish.id).count(),
+      1,
     );
     // Native fragment links also reveal archived wishes from the activity feed.
     await receivedGuest.goto(
@@ -1200,7 +1273,8 @@ fs.mkdirSync(artifacts, { recursive: true });
       .click();
     await page.getByText("Wunsch ist wieder offen.", { exact: true }).waitFor();
     assert.equal(await page.locator("#open-wishes .wish-card").count(), 2);
-    assert.equal(await page.locator(".received-wishes").count(), 0);
+    assert.equal(await page.locator(".received-wishes").count(), 1);
+    assert.equal(await page.locator(".received-wishes .wish-card").count(), 0);
     const restoredReceived = (await api(giver, "state")).wishes.find(
       (wish) => wish.id === completedWish.id,
     );

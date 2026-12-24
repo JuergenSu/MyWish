@@ -11,12 +11,16 @@ try {
             return $_SESSION['importImage']['image'];
         }
         if (!in_array($type,['lists','wishes'],true)) { throw new MyWish\Problem(404,'Bild nicht gefunden.'); }
-        if (!array_key_exists('share',$_GET)) { MyWish\App::user($s); }
+        $viewerId=!array_key_exists('share',$_GET) ? MyWish\App::user($s)['id'] : null;
         $row=MyWish\App::find($s[$type],is_string($_GET['id'] ?? null) ? $_GET['id'] : '');
         if (array_key_exists('share',$_GET)) {
             $listId=returnListId($_GET['share']);
             if ($listId==='' || ($type==='lists' ? $row['id'] : $row['listId'])!==$listId) { throw new MyWish\Problem(404,'Bild nicht gefunden.'); }
             MyWish\App::find($s['lists'],$listId);
+        }
+        if ($type==='wishes') {
+            $list=MyWish\App::find($s['lists'],$row['listId']);
+            if (!MyWish\App::canViewWish($row,$list,$viewerId)) { throw new MyWish\Problem(404,'Bild nicht gefunden.'); }
         }
         if (!$row['image']) { throw new MyWish\Problem(404,'Bild nicht gefunden.'); }
         return $row['image'];

@@ -124,6 +124,16 @@ final class App
             }
         } unset($user);
     }
+    public static function canViewWish(array $wish,array $list,?string $viewerId): bool
+    {
+        return !($wish['isReceived'] ?? false) || ($list['receivedVisibleToAll'] ?? true) || $list['ownerUserId']===$viewerId;
+    }
+    private static function visibleWish(array $state,string $id,string $viewerId): array
+    {
+        $wish=self::find($state['wishes'],$id);$list=self::find($state['lists'],$wish['listId']);
+        if (!self::canViewWish($wish,$list,$viewerId)) { throw new Problem(404,'Der Eintrag wurde nicht gefunden.'); }
+        return $wish;
+    }
     private static function requireOpenWish(array $wish): void
     {
         if ($wish['isReceived'] ?? false) { throw new Problem(409,'Dieser Wunsch wurde bereits als erhalten markiert. Bitte die Liste aktualisieren.'); }
@@ -152,7 +162,9 @@ final class App
             foreach ($s['lists'] as $l) {
                 $owner = self::find($s['users'], $l['ownerUserId']);
                 $l['ownerName'] = $owner['name'];
-                $l['wishCount'] = count(array_filter($s['wishes'], fn($w)=>$w['listId']===$l['id']));
+                $l['wishCount'] = count(array_filter($s['wishes'], fn($w)=>$w['listId']===$l['id'] && self::canViewWish($w,$l,$u['id'])));
+                if ($l['ownerUserId']===$u['id']) { $l['receivedVisibleToAll']=$l['receivedVisibleToAll'] ?? true; }
+                else { unset($l['receivedVisibleToAll']); }
                 $l['hasManyReservations']=$notices[$l['id']] ?? false;
                 if (isset($l['image']['sourceUrl'])) { $l['imageSourceUrl']=$l['image']['sourceUrl']; }
                 $l['image'] = $l['image'] !== null;
@@ -161,6 +173,7 @@ final class App
             $wishes = []; $summary=[];
             foreach ($s['wishes'] as $w) {
                 $l = self::find($s['lists'], $w['listId']);
+                if (!self::canViewWish($w,$l,$u['id'])) { continue; }
                 $w['isReceived']=$w['isReceived'] ?? false;
                 if ($l['ownerUserId'] !== $u['id'] && !$w['isReceived']) {
                     $rs = array_filter($s['reservations'], fn($r)=>$r['wishId']===$w['id']);
@@ -231,7 +244,7 @@ final class App
             $public['hasManyReservations']=self::reservationNotices($s)[$id] ?? false;
             $wishes=[];
             foreach ($s['wishes'] as $wish) {
-                if ($wish['listId']!==$id) { continue; }
+                if ($wish['listId']!==$id || !self::canViewWish($wish,$list,null)) { continue; }
                 $item=array_intersect_key($wish,array_flip(['id','listId','title','description','priceCents','currency','productUrl','quantity']));
                 $item['isReceived']=$wish['isReceived'] ?? false;
                 $item['image']=$wish['image']!==null;
@@ -321,8 +334,16 @@ final class App
                     if (!in_array($occasion,['Geburtstag','Weihnachten','Hochzeit','Anderes'],true)) { throw new Problem(422,'Bitte einen gültigen Anlass wählen.'); }
                     $date=self::text($in,'eventDate',10);
                     if ($date!=='' && (!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$date) || !checkdate((int)substr($date,5,2),(int)substr($date,8,2),(int)substr($date,0,4)))) { throw new Problem(422,'Bitte ein gültiges Datum eingeben.'); }
-                    $l=['id'=>$id ?: self::id(),'ownerUserId'=>$uid,'name'=>self::text($in,'name',160,true),'description'=>self::text($in,'description',4000),'occasion'=>$occasion,'eventDate'=>$date,'cover'=>self::cover($in),'image'=>self::image($in,$old['image'] ?? null),'createdAt'=>$old['createdAt'] ?? self::now(),'updatedAt'=>self::now()];
+                    $l=['id'=>$id ?: self::id(),'ownerUserId'=>$uid,'name'=>self::text($in,'name',160,true),'description'=>self::text($in,'description',4000),'occasion'=>$occasion,'eventDate'=>$date,'cover'=>self::cover($in),'receivedVisibleToAll'=>$old['receivedVisibleToAll'] ?? true,'image'=>self::image($in,$old['image'] ?? null),'createdAt'=>$old['createdAt'] ?? self::now(),'updatedAt'=>self::now()];
                     self::upsert($s['lists'],$l); return ['id'=>$l['id'],'message'=>'Liste gespeichert.'];
+                case 'setReceivedVisibility':
+                    $list=self::owner($s,$id,$uid);$visible=array_key_exists('visible',$in) ? $in['visible'] : false;
+                    if (!in_array($visible,[true,false,'yes','no'],true)) { throw new Problem(422,'Bitte eine gültige Sichtbarkeit angeben.'); }
+                    $visible=$visible===true || $visible==='yes';
+                    if (($list['receivedVisibleToAll'] ?? true)!==$visible) {
+                        $list['receivedVisibleToAll']=$visible;$list['updatedAt']=self::now();self::upsert($s['lists'],$list);
+                    }
+                    return ['id'=>$id,'message'=>$visible ? 'Erhaltene Wünsche sind für alle sichtbar.' : 'Erhaltene Wünsche sind nur für dich sichtbar.'];
                 case 'deleteList': self::confirm($in); self::owner($s,$id,$uid); self::removeList($s,$id); return ['message'=>'Liste gelöscht.'];
                 case 'saveWish':
                     $listId=self::text($in,'listId',32,true); self::owner($s,$listId,$uid);
@@ -361,7 +382,7 @@ final class App
                     $s['reservations']=array_values(array_filter($s['reservations'],fn($r)=>$r['wishId']!==$id));
                     return ['listId'=>$w['listId'],'message'=>'Wunsch gelöscht.'];
                 case 'saveReservationDetails':
-                    $w=self::find($s['wishes'],$id);self::requireOpenWish($w);
+                    $w=self::visibleWish($s,$id,$uid);self::requireOpenWish($w);
                     foreach ($s['reservations'] as &$reservation) {
                         if ($reservation['wishId']===$id && $reservation['userId']===$uid) {
                             $category=self::text($in,'category',30);$category=$category==='' ? 'Sonstiges' : $category;
@@ -376,7 +397,7 @@ final class App
                     }
                     throw new Problem(403,'Du kannst nur deine eigenen Reservierungen bearbeiten.');
                 case 'saveReservationCategory':
-                    $w=self::find($s['wishes'],$id);self::requireOpenWish($w);
+                    $w=self::visibleWish($s,$id,$uid);self::requireOpenWish($w);
                     foreach ($s['reservations'] as &$reservation) {
                         if ($reservation['wishId']===$id && $reservation['userId']===$uid) {
                             $category=self::text($in,'category',30);$category=$category==='' ? 'Sonstiges' : $category;
@@ -387,7 +408,7 @@ final class App
                     }
                     throw new Problem(403,'Du kannst nur die Kategorie deiner eigenen Reservierungen ändern.');
                 case 'setReservationPurchased':
-                    $w=self::find($s['wishes'],$id);self::requireOpenWish($w);
+                    $w=self::visibleWish($s,$id,$uid);self::requireOpenWish($w);
                     foreach ($s['reservations'] as &$reservation) {
                         if ($reservation['wishId']===$id && $reservation['userId']===$uid) {
                             $value=array_key_exists('purchased',$in) ? $in['purchased'] : false;
@@ -398,7 +419,7 @@ final class App
                     }
                     throw new Problem(403,'Du kannst nur deine eigenen Reservierungen als gekauft markieren.');
                 case 'saveReservationPrice':
-                    $w=self::find($s['wishes'],$id);self::requireOpenWish($w);
+                    $w=self::visibleWish($s,$id,$uid);self::requireOpenWish($w);
                     foreach ($s['reservations'] as &$reservation) {
                         if ($reservation['wishId']===$id && $reservation['userId']===$uid) {
                             $reservation['purchasePriceCents']=self::money(self::text($in,'purchasePrice',12));
@@ -412,6 +433,7 @@ final class App
                     $rs=array_filter($s['reservations'],fn($r)=>$r['wishId']===$id);
                     $mine=array_filter($rs,fn($r)=>$r['userId']===$uid);
                     if ($action==='reserve') {
+                        if (!self::canViewWish($w,$l,$uid)) { throw new Problem(404,'Der Eintrag wurde nicht gefunden.'); }
                         self::requireOpenWish($w);
                         if ($mine || count($rs)>=$w['quantity']) { throw new Problem(409,'Bereits reserviert. Bitte die Liste aktualisieren.'); }
                         $s['reservations'][]=['id'=>self::id(),'wishId'=>$id,'userId'=>$uid,'createdAt'=>self::now(),'purchasePriceCents'=>null,'isPurchased'=>false,'category'=>'Sonstiges'];

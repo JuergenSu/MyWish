@@ -367,7 +367,7 @@ def scenario(base):
  guest.post('login',{'username':'missing','password':'wrong'},429)
  # Public owner-controlled received state and reversible hiding of reservations.
  received_list=owner.post('saveList',{'name':'Erhalten <script>Liste</script>','occasion':'Anderes'},201)['id']
- received_wish=owner.post('saveWish',{'listId':received_list,'title':'Geschenk <img src=x>','price':'10'},201)['id']
+ received_wish=upload(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAADElEQVQImWNgYGAAAAAEAAGjChXjAAAAAElFTkSuQmCC'),'received.png','image/png',201,{'listId':received_list,'title':'Geschenk <img src=x>','price':'10'})['data']['id']
  remaining=owner.post('saveWish',{'listId':received_list,'title':'Noch offen'},201)['id']
  users[0].post('reserve',{'id':received_wish})
  users[0].post('saveReservationDetails',{'id':received_wish,'category':'Nikolaus','purchasePrice':'5','purchased':True})
@@ -393,6 +393,30 @@ def scenario(base):
  check(received_wish.encode() not in users[0].request('index.php?page=reservations')[1],'Received wish is absent from My Reservations HTML')
  users[0].post('reserve',{'id':received_wish},409)
  users[0].post('saveReservationDetails',{'id':received_wish,'category':'Ostern'},409)
+ # Per-list privacy controls protect pages, API projections, history and media URLs.
+ guest.post('setReceivedVisibility',{'id':received_list,'visible':False},401)
+ users[0].post('setReceivedVisibility',{'id':received_list,'visible':False},403)
+ owner.post('setReceivedVisibility',{'id':received_list,'visible':False},403,token='wrong')
+ owner.post('setReceivedVisibility',{'id':received_list,'visible':'nope'},422)
+ check(owner.request('api/index.php?action=setReceivedVisibility&id='+received_list)[0]==405,'Archive visibility requires POST')
+ payload={'action':'setReceivedVisibility','id':received_list,'csrf':owner.csrf}
+ code,private_html,_=owner.request('index.php?page=list&id='+received_list,urllib.parse.urlencode(payload).encode(),{'Content-Type':'application/x-www-form-urlencoded'})
+ check(code==200 and received_wish.encode() in private_html and 'nur für dich sichtbar'.encode() in private_html,'Unchecked native checkbox saves owner-only visibility and retains owner archive')
+ check(next(l for l in owner.get('state')[1]['data']['lists'] if l['id']==received_list)['receivedVisibleToAll'] is False,'Visibility setting persists in the owner projection')
+ for viewer,path in [(users[0],'index.php?page=list&id='+received_list),(guest,'index.php?page=share&id='+received_list)]:
+  code,private_html,_=viewer.request(path)
+  check(code==200 and received_wish.encode() not in private_html and b'Geschenk &lt;img' not in private_html and b'class="received-wishes panel"' not in private_html and remaining.encode() in private_html,'Private completed wishes disappear from authenticated and shared HTML')
+ other_state=users[0].get('state')[1]['data']
+ check(all(w['id']!=received_wish for w in other_state['wishes']) and next(l for l in other_state['lists'] if l['id']==received_list)['wishCount']==1,'Other API clients receive neither archived contents nor their count')
+ check(received_wish.encode() not in users[0].request('index.php?page=activity')[1],'Earlier activity links do not reveal hidden received wishes')
+ check(owner.request('media.php?type=wishes&id='+received_wish)[0]==200,'Owner retains access to private received images')
+ check(users[0].request('media.php?type=wishes&id='+received_wish)[0]==404 and guest.request('media.php?type=wishes&id='+received_wish+'&share='+received_list)[0]==404,'Known private image URLs are blocked for other people and shared links')
+ users[0].post('reserve',{'id':received_wish},404)
+ users[0].post('saveReservationDetails',{'id':received_wish},404)
+ payload['visible']='yes'
+ code,public_html,_=owner.request('index.php?page=list&id='+received_list,urllib.parse.urlencode(payload).encode(),{'Content-Type':'application/x-www-form-urlencoded'})
+ check(code==200 and 'für alle sichtbar'.encode() in public_html,'Checked native checkbox restores public archive visibility')
+ check(received_wish.encode() in guest.request('index.php?page=share&id='+received_list)[1] and guest.request('media.php?type=wishes&id='+received_wish+'&share='+received_list)[0]==200,'Public archive and image access are restored together')
  owner.post('saveWish',{'id':received_wish,'listId':received_list,'title':'Edited received gift'})
  check(next(w for w in owner.get('state')[1]['data']['wishes'] if w['id']==received_wish)['isReceived'] is True,'Editing does not reset received state')
  owner.post('setWishReceived',{'id':received_wish,'received':False})

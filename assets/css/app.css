@@ -1981,3 +1981,19 @@ legend {
 .received-wishes > .muted {
   margin-block: 12px 20px;
 }
+
+.received-visibility {
+  display: grid;
+  gap: 12px;
+  margin-block: 20px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  scroll-margin-top: 24px;
+}
+.received-visibility .field-help {
+  margin: 0;
+}
+.received-visibility > button {
+  justify-self: start;
+}
