@@ -41,6 +41,7 @@ try {
     foreach ([$b,$c] as $viewer) {
         loginAs($viewer);$state=$app->snapshot();
         check(!in_array($wish,array_column($state['wishes'],'id'),true) && App::find($state['lists'],$list)['wishCount']===1,'Givers and admins receive neither private archive contents nor its count');
+        check(!in_array($wish,array_column($app->snapshot(true)['wishes'],'id'),true),'Opting into received reservations never bypasses the list owner\'s privacy setting');
         check(!str_contains(json_encode($app->recentActivity()),$wish) && !str_contains(json_encode($app->recentActivity()),'Private received title'),'Public history also hides earlier events for the hidden wish');
     }
     loginAs($b);check($app->snapshot()['reservationSummary']===[],'Hidden received wishes remain excluded from personal budgets');

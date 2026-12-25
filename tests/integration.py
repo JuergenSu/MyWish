@@ -391,6 +391,13 @@ def scenario(base):
  check(archived['isReceived'] is True and 'reservedByMe' not in archived and 'purchasePriceCents' not in archived,'Received state is public while archived reservation data stays out of the active projection')
  check(sum(p['totalCents'] for p in own['reservationSummary'])==totals_before-500,'Received wish disappears from planned totals')
  check(received_wish.encode() not in users[0].request('index.php?page=reservations')[1],'Received wish is absent from My Reservations HTML')
+ code,archive_html,_=users[0].request('index.php?page=reservations&showReceived=1')
+ check(code==200 and received_wish.encode() in archive_html and b'Bereits erhalten' in archive_html and b'data-category="Nikolaus"' in archive_html,'Opt-in reservations HTML includes the archived wish in its own category')
+ archived=next(w for w in users[0].get('state&includeReceivedReservations=1')[1]['data']['wishes'] if w['id']==received_wish)
+ check(archived['reservedByMe'] is True and archived['purchasePriceCents']==500 and archived['reservationCategory']=='Nikolaus' and 'available' not in archived,'API opt-in returns only own archived reservation details without availability')
+ check(users[0].get('state&includeReceivedReservations=1')[1]['data']['reservationSummary']==own['reservationSummary'],'Opt-in never changes active reservation amounts and counts')
+ check('reservedByMe' not in next(w for w in users[0].get('state&includeReceivedReservations=true')[1]['data']['wishes'] if w['id']==received_wish),'Only explicit opt-in enables archived reservation data')
+ check(guest.get('state&includeReceivedReservations=1')[0]==401,'Archived reservation opt-in requires authentication')
  users[0].post('reserve',{'id':received_wish},409)
  users[0].post('saveReservationDetails',{'id':received_wish,'category':'Ostern'},409)
  # Per-list privacy controls protect pages, API projections, history and media URLs.
@@ -409,6 +416,7 @@ def scenario(base):
  other_state=users[0].get('state')[1]['data']
  check(all(w['id']!=received_wish for w in other_state['wishes']) and next(l for l in other_state['lists'] if l['id']==received_list)['wishCount']==1,'Other API clients receive neither archived contents nor their count')
  check(received_wish.encode() not in users[0].request('index.php?page=activity')[1],'Earlier activity links do not reveal hidden received wishes')
+ check(received_wish.encode() not in users[0].request('index.php?page=reservations&showReceived=1')[1] and all(w['id']!=received_wish for w in users[0].get('state&includeReceivedReservations=1')[1]['data']['wishes']),'Reservations opt-in respects owner-only archives in HTML and API')
  check(owner.request('media.php?type=wishes&id='+received_wish)[0]==200,'Owner retains access to private received images')
  check(users[0].request('media.php?type=wishes&id='+received_wish)[0]==404 and guest.request('media.php?type=wishes&id='+received_wish+'&share='+received_list)[0]==404,'Known private image URLs are blocked for other people and shared links')
  users[0].post('reserve',{'id':received_wish},404)

@@ -7,6 +7,7 @@ use MyWish\App;
 use MyWish\Problem;
 
 $page=is_string($_GET['page'] ?? null) ? $_GET['page'] : 'home';
+$showReceivedReservations=$page==='reservations' && ($_GET['showReceived'] ?? '')==='1';
 if ($page==='admin' && !in_array($_SERVER['REQUEST_METHOD'],['GET','HEAD'],true)) { header('Allow: GET, HEAD');http_response_code(405);exit('Diese Statistikseite erlaubt nur Lesezugriffe.'); }
 $statistics=null;
 $error=$_SESSION['authError'] ?? ''; unset($_SESSION['authError']); $form=[]; $preview=null; $state=null; $shared=null; $sharedMediaId=null;
@@ -38,6 +39,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
                 default=>'',
             };
             if (in_array($action,['reserve','unreserve'],true) && ($form['returnPage'] ?? '')==='reservations') { $query='page=reservations'; }
+            if ($showReceivedReservations && str_starts_with($query,'page=reservations')) { $query=str_replace('page=reservations','page=reservations&showReceived=1',$query); }
             header('Location: '.url($query),true,303); exit;
         }
     } catch (Throwable $ex) {
@@ -50,7 +52,7 @@ $returnList=returnListId($_GET['returnList'] ?? ($form['returnList'] ?? ''));
 if ($returnList!=='' && in_array($page,['login','register'],true)) { $_SESSION['returnListId']=$returnList; }
 if (!$settings) { $page='setup'; }
 else {
-    try { $state=$page==='admin' ? $store->read(static fn(&$s)=>['user'=>App::publicUser(App::user($s))]) : $app->snapshot(); }
+    try { $state=$page==='admin' ? $store->read(static fn(&$s)=>['user'=>App::publicUser(App::user($s))]) : $app->snapshot($showReceivedReservations); }
     catch (Problem $ex) { if ($ex->status===401) { if (!in_array($page,['login','register','share'],true)) { $page='login'; } } else { $error=$ex->getMessage(); http_response_code($ex->status); $page='error'; } }
 }
 if ($page==='share' && $settings) {
@@ -86,7 +88,7 @@ $flash=$_SESSION['flash'] ?? ''; unset($_SESSION['flash']);
 ?>
 <!doctype html>
 <html lang="de">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#635bdb"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="<?= e($siteName) ?>"><title><?= e($pageTitle) ?></title><link rel="icon" href="<?= e($base) ?>/assets/favicon.svg" type="image/svg+xml"><link rel="manifest" href="<?= e($base) ?>/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="<?= e($base) ?>/assets/icons/apple-touch-icon.png"><link rel="stylesheet" href="<?= e($base) ?>/assets/css/app.css?v=received-visibility-autosave"><script src="<?= e($base) ?>/assets/js/app.js?v=received-visibility-autosave" defer></script><script src="<?= e($base) ?>/assets/js/install.js" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#635bdb"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="<?= e($siteName) ?>"><title><?= e($pageTitle) ?></title><link rel="icon" href="<?= e($base) ?>/assets/favicon.svg" type="image/svg+xml"><link rel="manifest" href="<?= e($base) ?>/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="<?= e($base) ?>/assets/icons/apple-touch-icon.png"><link rel="stylesheet" href="<?= e($base) ?>/assets/css/app.css?v=received-reservations"><script src="<?= e($base) ?>/assets/js/app.js?v=received-visibility-autosave" defer></script><script src="<?= e($base) ?>/assets/js/install.js" defer></script></head>
 <body>
 <a class="skip" href="#main">Zum Inhalt</a>
 <?php if ($settings): ?>
@@ -207,7 +209,7 @@ if (in_array($page,['setup','login','register'],true)):
 <div class="form-actions"><button class="button primary" name="action" value="saveWish">Wunsch speichern</button><a class="button secondary" href="<?= e(url('page=list&id='.$listId)) ?>">Abbrechen</a></div></form>
 <?php if ($id): ?><details class="danger-zone narrow"><summary>Wunsch löschen</summary><p>Der Wunsch und eventuell vorhandene Reservierungen werden endgültig entfernt.</p><form method="post"><?= csrf() ?><?= hidden('action','deleteWish') ?><?= hidden('id',$id) ?><label class="check"><input type="checkbox" name="confirm" value="yes" required>Endgültige Löschung bestätigen</label><button class="button danger">Wunsch löschen</button></form></details><?php endif ?>
 <?php elseif ($page==='reservations' && $state):
-    $reserved=array_filter($state['wishes'],fn($w)=>($w['reservedByMe'] ?? false) && !($w['isReceived'] ?? false));
+    $reserved=array_filter($state['wishes'],fn($w)=>($w['reservedByMe'] ?? false) && ($showReceivedReservations || !($w['isReceived'] ?? false)));
     $recipientGroups=[];$reservationSummaries=array_column($state['reservationSummary'],null,'ownerUserId');
     foreach ($reserved as $w) {
         $l=App::find($state['lists'],$w['listId']);$ownerId=$l['ownerUserId'];
@@ -216,14 +218,17 @@ if (in_array($page,['setup','login','register'],true)):
         $recipientGroups[$ownerId]['categories'][$w['reservationCategory'] ?? 'Sonstiges'][]=$w;
     } ?>
 <div class="page-heading"><div><span class="eyebrow">VORFREUDE VERSCHENKEN</span><h1>Meine Reservierungen</h1><p class="muted">Deine kleinen Geheimnisse. Eine Reservierung löst keine Bestellung aus.</p></div><span class="round-emblem"><?= icon('heart') ?></span></div>
+<form method="get" class="reservation-filter"><?= hidden('page','reservations') ?><?php if (!$showReceivedReservations): ?><?= hidden('showReceived','1') ?><?php endif ?><button class="button secondary" aria-pressed="<?= $showReceivedReservations ? 'true' : 'false' ?>"><?= $showReceivedReservations ? 'Bereits erhaltene ausblenden' : 'Bereits erhaltene einblenden' ?></button></form>
+<?php if ($showReceivedReservations): ?><p class="field-help">Bereits erhaltene Wünsche werden zusätzlich angezeigt. Sie zählen weiterhin nicht zu den offenen Reservierungen oder verplanten Beträgen.</p><?php endif ?>
 <?php if ($state['reservationNotices']): ?><section class="reservation-deletions" aria-labelledby="deletion-heading"><h2 id="deletion-heading">Gelöschte Wünsche</h2><p class="muted">Diese Wünsche hattest du reserviert. Sie sind nicht mehr in deinen Reservierungen oder Summen enthalten. Die Hinweise bleiben, bis du sie bestätigst.</p>
 <?php foreach ($state['reservationNotices'] as $notice): ?><article class="notice reservation-notice deletion-notice" data-notice-id="<?= e($notice['id']) ?>"><?= icon('info') ?><div><p><strong><?= e($notice['ownerName']) ?></strong> hat „<?= e($notice['wishTitle']) ?>“ von der Wunschliste „<?= e($notice['listTitle']) ?>“ gelöscht. Du hattest diesen Artikel reserviert.</p><p class="field-help"><time datetime="<?= e($notice['createdAt']) ?>"><?= e(activityTime($notice['createdAt'])) ?></time></p><form method="post"><?= csrf() ?><?= hidden('action','dismissReservationNotice') ?><?= hidden('id',$notice['id']) ?><button class="button secondary">Verstanden</button></form></div></article><?php endforeach ?></section><?php endif ?>
 <?php foreach ($recipientGroups as $ownerId=>$group):
-    $showError=$_SERVER['REQUEST_METHOD']==='POST' && $error!=='' && in_array($form['id'] ?? '',array_column($group['wishes'],'id'),true); ?>
-<details class="recipient-reservations" data-owner-id="<?= e($ownerId) ?>" aria-labelledby="recipient-heading-<?= e($ownerId) ?>"<?= $showError ? ' open' : '' ?>><summary><h2 id="recipient-heading-<?= e($ownerId) ?>">Für <?= e($group['name']) ?></h2><span class="muted"><?= count($group['wishes']) ?> <?= count($group['wishes'])===1 ? 'Reservierung' : 'Reservierungen' ?></span></summary>
+    $showError=$_SERVER['REQUEST_METHOD']==='POST' && $error!=='' && in_array($form['id'] ?? '',array_column($group['wishes'],'id'),true);
+    $receivedCount=count(array_filter($group['wishes'],fn($w)=>$w['isReceived'] ?? false));$openCount=count($group['wishes'])-$receivedCount; ?>
+<details class="recipient-reservations" data-owner-id="<?= e($ownerId) ?>" aria-labelledby="recipient-heading-<?= e($ownerId) ?>"<?= $showError ? ' open' : '' ?>><summary><h2 id="recipient-heading-<?= e($ownerId) ?>">Für <?= e($group['name']) ?></h2><span class="muted"><?php if ($openCount): ?><?= $openCount ?> <?= $openCount===1 ? 'Reservierung' : 'Reservierungen' ?><?php endif ?><?= $openCount && $receivedCount ? ' · ' : '' ?><?= $receivedCount ? $receivedCount.' bereits erhalten' : '' ?></span></summary>
 <div id="recipient-<?= e($ownerId) ?>" class="recipient-categories">
-<?php foreach (App::RESERVATION_CATEGORIES as $categoryIndex=>$category): if (!isset($group['categories'][$category])) { continue; } $categoryWishes=$group['categories'][$category];$headingId='category-'.$ownerId.'-'.$categoryIndex;$budget=$reservationSummaries[$ownerId]['categories'][$category]; ?>
-<section class="reservation-category" data-category="<?= e($category) ?>" aria-labelledby="<?= e($headingId) ?>"><header class="reservation-category-heading"><h3 id="<?= e($headingId) ?>"><?= e($category) ?></h3><div class="reservation-category-stats"><p class="budget-total"><?= e(number_format($budget['totalCents']/100,2,',','.')) ?> € verplant</p><p class="reservation-count"><?= $budget['reservationCount'] ?> reserviert</p><p class="purchase-progress"><?= $budget['purchasedCount'] ?> gekauft</p></div><?php if ($budget['unpricedCount']): ?><p class="field-help"><?= $budget['unpricedCount'] ?> ohne Preis, noch nicht eingerechnet.</p><?php endif ?></header><div class="card-grid wish-grid"><?php foreach ($categoryWishes as $w) { $l=App::find($state['lists'],$w['listId']);wishCard($w,$l,false,true); } ?></div></section>
+<?php foreach (App::RESERVATION_CATEGORIES as $categoryIndex=>$category): if (!isset($group['categories'][$category])) { continue; } $categoryWishes=$group['categories'][$category];$headingId='category-'.$ownerId.'-'.$categoryIndex;$budget=$reservationSummaries[$ownerId]['categories'][$category] ?? null;$receivedCount=count(array_filter($categoryWishes,fn($w)=>$w['isReceived'] ?? false)); ?>
+<section class="reservation-category" data-category="<?= e($category) ?>" aria-labelledby="<?= e($headingId) ?>"><header class="reservation-category-heading"><h3 id="<?= e($headingId) ?>"><?= e($category) ?></h3><div class="reservation-category-stats"><?php if ($budget): ?><p class="budget-total"><?= e(number_format($budget['totalCents']/100,2,',','.')) ?> € verplant</p><p class="reservation-count"><?= $budget['reservationCount'] ?> reserviert</p><p class="purchase-progress"><?= $budget['purchasedCount'] ?> gekauft</p><?php endif ?><?php if ($receivedCount): ?><p class="received-count"><?= $receivedCount ?> bereits erhalten</p><?php endif ?></div><?php if ($budget['unpricedCount'] ?? 0): ?><p class="field-help"><?= $budget['unpricedCount'] ?> ohne Preis, noch nicht eingerechnet.</p><?php endif ?></header><div class="card-grid wish-grid"><?php foreach ($categoryWishes as $w) { $l=App::find($state['lists'],$w['listId']);wishCard($w,$l,false,true); } ?></div></section>
 <?php endforeach ?></div></details>
 <?php endforeach ?>
 <?php if (!$reserved): ?><?= emptyState($state['reservationNotices'] ? 'Keine aktiven Reservierungen' : 'Noch kein Geschenk ins Auge gefasst?','Entdecke die Listen deiner Lieblingsmenschen und reserviere eine Einheit eines Wunsches.') ?><div class="center"><a class="button primary" href="<?= e(url()) ?>">Wunschlisten entdecken</a></div><?php endif ?>

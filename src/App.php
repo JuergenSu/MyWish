@@ -153,9 +153,9 @@ final class App
         foreach ($quantities as $listId=>$quantity) { $notices[$listId]=2*($reserved[$listId] ?? 0)>=$quantity; }
         return $notices;
     }
-    public function snapshot(): array
+    public function snapshot(bool $includeReceivedReservations=false): array
     {
-        return $this->store->read(function (&$s) {
+        return $this->store->read(function (&$s) use ($includeReceivedReservations) {
             if (!$s['settings']) { return ['installed'=>false]; }
             $u = self::user($s);
             $lists = [];$notices=self::reservationNotices($s);
@@ -175,23 +175,27 @@ final class App
                 $l = self::find($s['lists'], $w['listId']);
                 if (!self::canViewWish($w,$l,$u['id'])) { continue; }
                 $w['isReceived']=$w['isReceived'] ?? false;
-                if ($l['ownerUserId'] !== $u['id'] && !$w['isReceived']) {
+                if ($l['ownerUserId'] !== $u['id'] && (!$w['isReceived'] || $includeReceivedReservations)) {
                     $rs = array_filter($s['reservations'], fn($r)=>$r['wishId']===$w['id']);
-                    $w['available'] = $w['quantity'] - count($rs);
                     $mine=array_values(array_filter($rs, fn($r)=>$r['userId']===$u['id']));
-                    $w['reservedByMe'] = $mine!==[];
+                    if (!$w['isReceived']) {
+                        $w['available'] = $w['quantity'] - count($rs);
+                        $w['reservedByMe'] = $mine!==[];
+                    } elseif ($mine) { $w['reservedByMe']=true; }
                     if ($mine) {
                         $w['purchasePriceCents']=$mine[0]['purchasePriceCents'] ?? null;
                         $w['isPurchased']=$mine[0]['isPurchased'] ?? false;
                         $w['reservationCategory']=$mine[0]['category'] ?? 'Sonstiges';
-                        $ownerId=$l['ownerUserId'];
-                        $summary[$ownerId] ??= ['ownerUserId'=>$ownerId,'ownerName'=>self::find($s['users'],$ownerId)['name'],'totalCents'=>0,'reservationCount'=>0,'purchasedCount'=>0,'unpricedCount'=>0,'categories'=>[]];
-                        $cost=$w['purchasePriceCents'] ?? $w['priceCents'];
-                        $category=$w['reservationCategory'];
-                        $summary[$ownerId]['categories'][$category] ??= ['totalCents'=>0,'reservationCount'=>0,'purchasedCount'=>0,'unpricedCount'=>0];
-                        foreach (['reservationCount'=>1,'purchasedCount'=>(int)$w['isPurchased'],'unpricedCount'=>$cost===null ? 1 : 0,'totalCents'=>$cost ?? 0] as $key=>$amount) {
-                            $summary[$ownerId][$key]+=$amount;
-                            $summary[$ownerId]['categories'][$category][$key]+=$amount;
+                        if (!$w['isReceived']) {
+                            $ownerId=$l['ownerUserId'];
+                            $summary[$ownerId] ??= ['ownerUserId'=>$ownerId,'ownerName'=>self::find($s['users'],$ownerId)['name'],'totalCents'=>0,'reservationCount'=>0,'purchasedCount'=>0,'unpricedCount'=>0,'categories'=>[]];
+                            $cost=$w['purchasePriceCents'] ?? $w['priceCents'];
+                            $category=$w['reservationCategory'];
+                            $summary[$ownerId]['categories'][$category] ??= ['totalCents'=>0,'reservationCount'=>0,'purchasedCount'=>0,'unpricedCount'=>0];
+                            foreach (['reservationCount'=>1,'purchasedCount'=>(int)$w['isPurchased'],'unpricedCount'=>$cost===null ? 1 : 0,'totalCents'=>$cost ?? 0] as $key=>$amount) {
+                                $summary[$ownerId][$key]+=$amount;
+                                $summary[$ownerId]['categories'][$category][$key]+=$amount;
+                            }
                         }
                     }
                 }
