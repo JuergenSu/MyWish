@@ -1314,6 +1314,8 @@ fs.mkdirSync(artifacts, { recursive: true });
     assert.equal(await archivedCategory.locator(".received-count").innerText(), "1 bereits erhalten");
     assert.match(await archivedReservation.innerText(), /Bereits erhalten/);
     assert.equal(await archivedReservation.locator("form, button").count(), 0);
+    assert.match(await archivedReservation.locator("time").innerText(), /^\d{2}\.\d{2}\.\d{4}$/);
+    assert.ok(await archivedReservation.locator("time").getAttribute("datetime"));
     assert.equal((await archivedReservation.innerText()).includes("Noch zu kaufen"), false);
     await gift.reload();
     assert.equal(await archivedReservation.count(), 1);

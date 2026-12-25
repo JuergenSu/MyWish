@@ -116,7 +116,7 @@ header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src '
       <li>Unter „Meine Reservierungen“ findest du deine Auswahl wieder.</li>
     </ol>
     <p>Du reservierst pro Wunsch ein Stück. Andere angemeldete Schenkende sehen, ob noch etwas verfügbar ist. <strong>Die Person, der die Liste gehört, sieht keine einzelnen Reservierungen und nicht, wer reserviert hat.</strong> Sie sieht nur den allgemeinen Hinweis, wenn auf der Liste schon viel reserviert ist. Eigene Wünsche kannst du nicht selbst reservieren.</p>
-    <p>Unter „Meine Reservierungen“ stehen deine Wünsche nach beschenkter Person geordnet. Innerhalb jeder Person sind die Wünsche nach Kategorie geordnet. Wünsche aus mehreren Listen derselben Person findest du gemeinsam in der passenden Kategorie.</p>
+    <p>Unter „Meine Reservierungen“ stehen deine Wünsche nach beschenkter Person geordnet. Innerhalb jeder Person sind die Wünsche nach Kategorie geordnet. Wünsche aus mehreren Listen derselben Person findest du gemeinsam in der passenden Kategorie. Bei jedem Artikel steht unter „Reserviert am“, wann du ihn reserviert hast. Das Datum siehst nur du. Es bleibt auch bei eingeblendeten erhaltenen Reservierungen sichtbar.</p>
     <p>Tippe auf die Überschrift einer Person, um ihre Reservierungen ein- oder auszuklappen. Name und Anzahl bleiben sichtbar. Die Gruppen sind zunächst eingeklappt. Das Ein- und Ausklappen funktioniert auch ohne JavaScript.</p>
     <h3>Ein reservierter Wunsch wurde gelöscht</h3>
     <p>Wenn jemand einen Wunsch löscht, den du reserviert hattest, siehst du oben unter „Meine Reservierungen“ einen gelben Hinweis. Dort stehen der Wunsch und die Liste. Das gilt auch, wenn die ganze Liste gelöscht wurde. Den Hinweis siehst nur du.</p>

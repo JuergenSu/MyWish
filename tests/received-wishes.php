@@ -39,6 +39,7 @@ try {
     check($snapshot['reservationSummary'][0]['totalCents']===3999 && $snapshot['reservationSummary'][0]['reservationCount']===1 && $snapshot['reservationSummary'][0]['purchasedCount']===0,'Received wishes are excluded from all personal amounts and counters');
     $before=file_get_contents($manifest);$withReceived=$app->snapshot(true);$archived=App::find($withReceived['wishes'],$wish);
     check($archived['reservedByMe']===true && $archived['purchasePriceCents']===1234 && $archived['isPurchased']===true && $archived['reservationCategory']==='Nikolaus','Opt-in restores only the current giver\'s archived reservation details');
+    check($archived['reservedAt']===$reservations[0]['createdAt'],'Received history retains the original reservation date');
     check(!array_key_exists('available',$archived) && $withReceived['reservationSummary']===$snapshot['reservationSummary'],'Opt-in does not expose archived availability or change active totals and counters');
     check(file_get_contents($manifest)===$before && $store->read(fn(&$s)=>$s['reservations'])===$reservations,'Showing archived reservations is read-only');
     loginAs($a);check(!array_key_exists('purchasePriceCents',App::find($app->snapshot(true)['wishes'],$wish)),'Opt-in never exposes giver data to the list owner');

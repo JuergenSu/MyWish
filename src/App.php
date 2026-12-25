@@ -191,6 +191,7 @@ final class App
                         $w['reservedByMe'] = $mine!==[];
                     } elseif ($mine) { $w['reservedByMe']=true; }
                     if ($mine) {
+                        $w['reservedAt']=$mine[0]['createdAt'];
                         $w['purchasePriceCents']=$mine[0]['purchasePriceCents'] ?? null;
                         $w['isPurchased']=$mine[0]['isPurchased'] ?? false;
                         $w['reservationCategory']=$mine[0]['category'] ?? 'Sonstiges';
