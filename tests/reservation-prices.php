@@ -16,6 +16,8 @@ try {
     $_SESSION=['userId'=>$a,'version'=>3];$owner=$app->snapshot();$public=$app->sharedList(str_repeat('d',32));
     $_SESSION=['userId'=>$b,'version'=>3];
     check($app->snapshot()['reservationSummary'][0]['totalCents']===3999,'Legacy reservation uses wish price without migration');
+    check($app->snapshot()['wishes'][0]['reservedAt']===$legacy['reservations'][0]['createdAt'],'Own reservation date uses the original stored timestamp, including legacy data');
+    check(!array_key_exists('reservedAt',$owner['wishes'][0]) && !array_key_exists('reservedAt',$public['wishes'][0]),'Owner and public projections never expose reservation dates');
     foreach (['12,34','0','12.34','9999999,99',''] as $price) {
         $app->act('saveReservationPrice',['id'=>$wish,'purchasePrice'=>$price]);
         $expected=App::money($price);$snapshot=$app->snapshot();
@@ -49,6 +51,7 @@ try {
     denied(fn()=>$app->act('setReservationPurchased',['id'=>$wish,'purchased'=>true,'userId'=>$b]),403);
     check(!array_key_exists('isPurchased',$app->snapshot()['wishes'][0]),'Purchase status hidden from other givers');
     check(!array_key_exists('purchasePriceCents',$app->snapshot()['wishes'][0]),'Another giver cannot read purchase price');
+    check(!array_key_exists('reservedAt',$app->snapshot()['wishes'][0]),'Another giver cannot read the reservation date');
     $store->transaction(function(&$s) use ($a,$c) {
         $s['users'][2]['name']=$s['users'][0]['name'];
         $s['lists'][]=array_replace($s['lists'][0],['id'=>str_repeat('6',32),'image'=>null]);

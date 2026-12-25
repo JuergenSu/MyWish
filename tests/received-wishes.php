@@ -37,11 +37,21 @@ try {
     loginAs($b);$snapshot=(new App(new Store($root)))->snapshot();$received=App::find($snapshot['wishes'],$wish);
     check($received['isReceived']===true && !array_key_exists('reservedByMe',$received) && !array_key_exists('available',$received) && !array_key_exists('purchasePriceCents',$received),'Received wishes expose no active reservation projection');
     check($snapshot['reservationSummary'][0]['totalCents']===3999 && $snapshot['reservationSummary'][0]['reservationCount']===1 && $snapshot['reservationSummary'][0]['purchasedCount']===0,'Received wishes are excluded from all personal amounts and counters');
+    $before=file_get_contents($manifest);$withReceived=$app->snapshot(true);$archived=App::find($withReceived['wishes'],$wish);
+    check($archived['reservedByMe']===true && $archived['purchasePriceCents']===1234 && $archived['isPurchased']===true && $archived['reservationCategory']==='Nikolaus','Opt-in restores only the current giver\'s archived reservation details');
+    check($archived['reservedAt']===$reservations[0]['createdAt'],'Received history retains the original reservation date');
+    check(!array_key_exists('available',$archived) && $withReceived['reservationSummary']===$snapshot['reservationSummary'],'Opt-in does not expose archived availability or change active totals and counters');
+    check(file_get_contents($manifest)===$before && $store->read(fn(&$s)=>$s['reservations'])===$reservations,'Showing archived reservations is read-only');
+    loginAs($a);check(!array_key_exists('purchasePriceCents',App::find($app->snapshot(true)['wishes'],$wish)),'Opt-in never exposes giver data to the list owner');
+    loginAs($b);
     $event=$app->recentActivity()['entries'][0];
     check($event['details']['changes']['isReceived']===['before'=>false,'after'=>true] && $event['target']['wishId']===$wish,'Public activity records status and retains its internal wish link');
     foreach (['saveReservationDetails','saveReservationCategory','saveReservationPrice','setReservationPurchased','reserve'] as $action) { denied(fn()=>$app->act($action,['id'=>$wish,'category'=>'Ostern','purchasePrice'=>'9','purchased'=>false]),409); }
     loginAs($c);check($app->snapshot()['reservationSummary']===[],'A giver with only received wishes has no active budget');
+    $archived=App::find($app->snapshot(true)['wishes'],$wish);
+    check($archived['reservedByMe']===true && $archived['purchasePriceCents']===null && $archived['isPurchased']===false && $archived['reservationCategory']==='Sonstiges','A second giver sees their own legacy defaults without another giver\'s price');
     $app->act('unreserve',['id'=>$wish]);denied(fn()=>$app->act('reserve',['id'=>$wish]),409);
+    check(!array_key_exists('reservedByMe',App::find($app->snapshot(true)['wishes'],$wish)),'Released archived reservations disappear from the opt-in projection');
     loginAs($a);$app->act('saveWish',['id'=>$wish,'listId'=>$list,'title'=>'Edited received wish','quantity'=>'3']);
     check(App::find($app->snapshot()['wishes'],$wish)['isReceived']===true,'Editing a received wish preserves its status');
     $set($wish,'no');

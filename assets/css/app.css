@@ -1835,6 +1835,10 @@ legend {
   border-color: var(--mint);
 }
 
+.reservation-filter {
+  margin-bottom: 16px;
+}
+
 .recipient-reservations {
   margin-block: 36px;
 }

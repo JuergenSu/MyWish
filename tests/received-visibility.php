@@ -37,10 +37,18 @@ try {
     $owner=$app->snapshot();$raw=$store->verify();$rawWish=App::find($raw['wishes'],$wish);$rawList=App::find($raw['lists'],$list);
     check(count($owner['wishes'])===2 && App::find($owner['lists'],$list)['wishCount']===2,'Owner still sees and counts the private archive');
     check(App::canViewWish($rawWish,$rawList,$a) && !App::canViewWish($rawWish,$rawList,$b) && !App::canViewWish($rawWish,$rawList,null),'One visibility rule protects authenticated and anonymous reads');
+    check(App::canViewReceivedReservation($raw,$rawWish,$b) && !App::canViewReceivedReservation($raw,$rawWish,$c) && !App::canViewReceivedReservation($raw,$rawWish,null),'Only the actual giver can read a hidden received reservation');
     check(array_column($app->sharedList($list)['wishes'],'id')===[$open],'Shared list excludes hidden received wishes');
     foreach ([$b,$c] as $viewer) {
         loginAs($viewer);$state=$app->snapshot();
         check(!in_array($wish,array_column($state['wishes'],'id'),true) && App::find($state['lists'],$list)['wishCount']===1,'Givers and admins receive neither private archive contents nor its count');
+        $withReceived=$app->snapshot(true);
+        check(in_array($wish,array_column($withReceived['wishes'],'id'),true)===($viewer===$b),'Opt-in includes hidden received wishes only for their own reserving user, without an admin override');
+        if ($viewer===$b) {
+            $archived=App::find($withReceived['wishes'],$wish);
+            check($archived['reservedByMe']===true && $archived['purchasePriceCents']===1234 && $archived['reservationCategory']==='Nikolaus' && !array_key_exists('available',$archived),'Private received history retains only the giver\'s own details without availability');
+            check($withReceived['reservationSummary']===$state['reservationSummary'],'Private received history never changes budgets');
+        }
         check(!str_contains(json_encode($app->recentActivity()),$wish) && !str_contains(json_encode($app->recentActivity()),'Private received title'),'Public history also hides earlier events for the hidden wish');
     }
     loginAs($b);check($app->snapshot()['reservationSummary']===[],'Hidden received wishes remain excluded from personal budgets');
@@ -60,6 +68,8 @@ try {
     $otherWish=$app->act('saveWish',['listId'=>$otherList,'title'=>'Public completed gift'])['id'];
     $app->act('setWishReceived',['id'=>$otherWish,'received'=>true]);
     loginAs($b);check(in_array($otherWish,array_column($app->snapshot()['wishes'],'id'),true),'Visibility is configured independently for each list');
+    $app->act('unreserve',['id'=>$wish]);
+    check(!in_array($wish,array_column($app->snapshot(true)['wishes'],'id'),true),'Releasing a hidden received reservation immediately removes the private read exception');
     loginAs($a);$app->act('deleteWish',['id'=>$wish,'confirm'=>'yes']);
     check(!str_contains(json_encode($store->read(fn(&$s)=>$s['settings']['activity'])),$wish),'Deleting a private archived wish removes its identifying public history');
     $set($list,true);

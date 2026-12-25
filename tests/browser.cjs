@@ -79,7 +79,7 @@ fs.mkdirSync(artifacts, { recursive: true });
       )
         await archive.locator(":scope > summary").click();
     }
-    if (name === "reservation-categories") {
+    if (name === "reservation-categories" || name.startsWith("reservation-received")) {
       await page.locator(".recipient-reservations").evaluateAll((groups) => {
         for (const group of groups) group.open = true;
       });
@@ -1224,6 +1224,18 @@ fs.mkdirSync(artifacts, { recursive: true });
       (await gift.locator(".recent-activity").innerText()).includes("Erfüllter Wunsch"),
       false,
     );
+    await gift.goto(base + "?page=reservations");
+    assert.equal(await gift.locator("#reservation-" + completedWish.id).count(), 0);
+    await gift.getByRole("button", { name: "Bereits erhaltene einblenden", exact: true }).click();
+    const privateReceivedCard = gift.locator("#reservation-" + completedWish.id);
+    assert.equal(await privateReceivedCard.count(), 1);
+    assert.equal(await privateReceivedCard.locator("form, button").count(), 0);
+    assert.equal(sumPlanned(await api(giver, "state")), plannedBeforeReceived - 850);
+    await gift.reload();
+    assert.equal(await privateReceivedCard.count(), 1);
+    await audit(gift, "reservation-received-private");
+    await gift.getByRole("button", { name: "Bereits erhaltene ausblenden", exact: true }).click();
+    assert.equal(await privateReceivedCard.count(), 0);
     await audit(page, "received-visibility-private");
     await audit(receivedGuest, "received-hidden-guest");
     if (!(await page.locator(".received-wishes").evaluate((element) => element.open)))
@@ -1292,6 +1304,32 @@ fs.mkdirSync(artifacts, { recursive: true });
       sumPlanned(await api(giver, "state")),
       plannedBeforeReceived - 850,
     );
+    await gift.getByRole("button", { name: "Bereits erhaltene einblenden", exact: true }).click();
+    assert.equal(new URL(gift.url()).searchParams.get("showReceived"), "1");
+    const archivedReservation = gift.locator("#reservation-" + completedWish.id);
+    assert.equal(await archivedReservation.count(), 1);
+    const archivedGroup = gift.locator(".recipient-reservations").filter({ has: archivedReservation });
+    await archivedGroup.locator(":scope > summary").click();
+    const archivedCategory = archivedGroup.locator('[data-category="Nikolaus"]');
+    assert.equal(await archivedCategory.locator(".received-count").innerText(), "1 bereits erhalten");
+    assert.match(await archivedReservation.innerText(), /Bereits erhalten/);
+    assert.equal(await archivedReservation.locator("form, button").count(), 0);
+    assert.match(await archivedReservation.locator("time").innerText(), /^\d{2}\.\d{2}\.\d{4}$/);
+    assert.ok(await archivedReservation.locator("time").getAttribute("datetime"));
+    assert.equal((await archivedReservation.innerText()).includes("Noch zu kaufen"), false);
+    await gift.reload();
+    assert.equal(await archivedReservation.count(), 1);
+    await audit(gift, "reservation-received-visible");
+    // Saving an active reservation keeps the selected filter in the return URL.
+    await gift.goto(base + "?page=reservations&showReceived=1#reservation-" + stillOpenWish.id);
+    await gift.locator("#reservation-" + stillOpenWish.id).getByRole("button", { name: "Speichern", exact: true }).click();
+    assert.equal(new URL(gift.url()).searchParams.get("showReceived"), "1");
+    assert.equal(await archivedReservation.count(), 1);
+    await gift.getByRole("button", { name: "Bereits erhaltene ausblenden", exact: true }).click();
+    assert.equal(new URL(gift.url()).searchParams.has("showReceived"), false);
+    assert.equal(await archivedReservation.count(), 0);
+    await gift.reload();
+    assert.equal(await archivedReservation.count(), 0);
     // Refresh the guest's private snapshot after the owner makes the archive public.
     // A fragment-only navigation would otherwise keep the old document unchanged.
     await receivedGuest.reload();
@@ -1334,6 +1372,10 @@ fs.mkdirSync(artifacts, { recursive: true });
       /Alle Wünsche auf dieser Liste sind bereits erhalten/,
     );
     await audit(page, "received-all");
+    await gift.goto(base + "?page=reservations&showReceived=1");
+    assert.equal(await gift.locator("#reservation-" + completedWish.id).count(), 1);
+    assert.equal(await gift.locator("#reservation-" + stillOpenWish.id).count(), 1);
+    await audit(gift, "reservation-received-all");
     await receivedGuestContext.close();
     await recipient.close();
     console.log(
