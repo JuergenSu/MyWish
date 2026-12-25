@@ -128,6 +128,14 @@ final class App
     {
         return !($wish['isReceived'] ?? false) || ($list['receivedVisibleToAll'] ?? true) || $list['ownerUserId']===$viewerId;
     }
+    public static function canViewReceivedReservation(array $state,array $wish,?string $viewerId): bool
+    {
+        if ($viewerId===null || !($wish['isReceived'] ?? false)) { return false; }
+        foreach ($state['reservations'] as $reservation) {
+            if ($reservation['wishId']===$wish['id'] && $reservation['userId']===$viewerId) { return true; }
+        }
+        return false;
+    }
     private static function visibleWish(array $state,string $id,string $viewerId): array
     {
         $wish=self::find($state['wishes'],$id);$list=self::find($state['lists'],$wish['listId']);
@@ -173,7 +181,7 @@ final class App
             $wishes = []; $summary=[];
             foreach ($s['wishes'] as $w) {
                 $l = self::find($s['lists'], $w['listId']);
-                if (!self::canViewWish($w,$l,$u['id'])) { continue; }
+                if (!self::canViewWish($w,$l,$u['id']) && !($includeReceivedReservations && self::canViewReceivedReservation($s,$w,$u['id']))) { continue; }
                 $w['isReceived']=$w['isReceived'] ?? false;
                 if ($l['ownerUserId'] !== $u['id'] && (!$w['isReceived'] || $includeReceivedReservations)) {
                     $rs = array_filter($s['reservations'], fn($r)=>$r['wishId']===$w['id']);

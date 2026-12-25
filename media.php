@@ -20,7 +20,8 @@ try {
         }
         if ($type==='wishes') {
             $list=MyWish\App::find($s['lists'],$row['listId']);
-            if (!MyWish\App::canViewWish($row,$list,$viewerId)) { throw new MyWish\Problem(404,'Bild nicht gefunden.'); }
+            $ownReceivedReservation=($_GET['reservation'] ?? '')==='1' && !array_key_exists('share',$_GET) && MyWish\App::canViewReceivedReservation($s,$row,$viewerId);
+            if (!MyWish\App::canViewWish($row,$list,$viewerId) && !$ownReceivedReservation) { throw new MyWish\Problem(404,'Bild nicht gefunden.'); }
         }
         if (!$row['image']) { throw new MyWish\Problem(404,'Bild nicht gefunden.'); }
         return $row['image'];

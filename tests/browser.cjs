@@ -1224,6 +1224,18 @@ fs.mkdirSync(artifacts, { recursive: true });
       (await gift.locator(".recent-activity").innerText()).includes("Erfüllter Wunsch"),
       false,
     );
+    await gift.goto(base + "?page=reservations");
+    assert.equal(await gift.locator("#reservation-" + completedWish.id).count(), 0);
+    await gift.getByRole("button", { name: "Bereits erhaltene einblenden", exact: true }).click();
+    const privateReceivedCard = gift.locator("#reservation-" + completedWish.id);
+    assert.equal(await privateReceivedCard.count(), 1);
+    assert.equal(await privateReceivedCard.locator("form, button").count(), 0);
+    assert.equal(sumPlanned(await api(giver, "state")), plannedBeforeReceived - 850);
+    await gift.reload();
+    assert.equal(await privateReceivedCard.count(), 1);
+    await audit(gift, "reservation-received-private");
+    await gift.getByRole("button", { name: "Bereits erhaltene ausblenden", exact: true }).click();
+    assert.equal(await privateReceivedCard.count(), 0);
     await audit(page, "received-visibility-private");
     await audit(receivedGuest, "received-hidden-guest");
     if (!(await page.locator(".received-wishes").evaluate((element) => element.open)))
