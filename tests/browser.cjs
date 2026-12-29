@@ -1131,6 +1131,14 @@ fs.mkdirSync(artifacts, { recursive: true });
       .getByText("Wunsch als erhalten markiert.", { exact: true })
       .waitFor();
     assert.equal(await page.locator("#open-wishes .wish-card").count(), 1);
+    for (const viewer of [page, gift]) {
+      await viewer.goto(base);
+      assert.equal(
+        await viewer.locator('.list-card .card-link[href$="id=' + receivedList.id + '"] .card-meta > span').last().innerText(),
+        "1 offener Wunsch",
+      );
+    }
+    await page.goto(base + "?page=list&id=" + receivedList.id);
     assert.equal(
       await page
         .locator(".received-wishes")
@@ -1372,6 +1380,13 @@ fs.mkdirSync(artifacts, { recursive: true });
       /Alle Wünsche auf dieser Liste sind bereits erhalten/,
     );
     await audit(page, "received-all");
+    for (const viewer of [page, gift]) {
+      await viewer.goto(base);
+      assert.equal(
+        await viewer.locator('.list-card .card-link[href$="id=' + receivedList.id + '"] .card-meta > span').last().innerText(),
+        "0 offene Wünsche",
+      );
+    }
     await gift.goto(base + "?page=reservations&showReceived=1");
     assert.equal(await gift.locator("#reservation-" + completedWish.id).count(), 1);
     assert.equal(await gift.locator("#reservation-" + stillOpenWish.id).count(), 1);

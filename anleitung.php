@@ -68,6 +68,7 @@ header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src '
       <li>Tippe auf „Liste speichern“.</li>
     </ol>
     <p>Du kannst mehrere Listen anlegen. Zum Ändern öffnest du deine Liste und wählst „Liste bearbeiten“.</p>
+    <p>In „Alle Listen“ steht auf jeder Liste die Anzahl der offenen Wünsche. Bereits erhaltene Wünsche werden dort nicht mitgezählt. Das gilt auch für deine eigenen Listen.</p>
     <p><strong>Wer sieht deine Liste?</strong> Alle angemeldeten Personen dieser MyWish-Seite sehen alle Listen. Auch Personen mit dem Teilen-Link können die geteilte Liste lesen. Trage deshalb keine vertraulichen Informationen ein. Nur du kannst deine Liste bearbeiten.</p>
   </section>
 

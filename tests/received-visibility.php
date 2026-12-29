@@ -35,7 +35,7 @@ try {
     $after=file_get_contents($manifest);$set($list,false);check(file_get_contents($manifest)===$after,'Explicit visibility updates are idempotent');
     $app->act('setWishReceived',['id'=>$wish,'received'=>true]);
     $owner=$app->snapshot();$raw=$store->verify();$rawWish=App::find($raw['wishes'],$wish);$rawList=App::find($raw['lists'],$list);
-    check(count($owner['wishes'])===2 && App::find($owner['lists'],$list)['wishCount']===2,'Owner still sees and counts the private archive');
+    check(count($owner['wishes'])===2 && App::find($owner['lists'],$list)['wishCount']===1,'Owner retains the private archive while the overview counts only open wishes');
     check(App::canViewWish($rawWish,$rawList,$a) && !App::canViewWish($rawWish,$rawList,$b) && !App::canViewWish($rawWish,$rawList,null),'One visibility rule protects authenticated and anonymous reads');
     check(App::canViewReceivedReservation($raw,$rawWish,$b) && !App::canViewReceivedReservation($raw,$rawWish,$c) && !App::canViewReceivedReservation($raw,$rawWish,null),'Only the actual giver can read a hidden received reservation');
     check(array_column($app->sharedList($list)['wishes'],'id')===[$open],'Shared list excludes hidden received wishes');
