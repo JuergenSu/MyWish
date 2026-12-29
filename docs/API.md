@@ -1,6 +1,6 @@
 # JSON-API
 
-`api/index.php?action=…`, keine Rewrite-Regeln. `GET session` liefert Einrichtungs-/Registrierungsstatus und ein Session-CSRF-Token; `GET state` liefert den angemeldeten Benutzer (ohne Hash, mit eigenem Boolean `isAdmin`), alle Listen und Wünsche. Unangemeldete erhalten 401, vor Setup nur `installed:false`.
+`api/index.php?action=…`, keine Rewrite-Regeln. `GET session` liefert Einrichtungs-/Registrierungsstatus und ein Session-CSRF-Token; `GET state` liefert den angemeldeten Benutzer (ohne Hash, mit eigenem Boolean `isAdmin`), alle Listen und Wünsche. Unangemeldete erhalten 401, vor Setup nur `installed:false`. `lists[].wishCount` zählt ausschließlich offene Wünsche (`isReceived` fehlt oder false), pro Listeneintrag und unabhängig von Stückzahl, Betrachter oder Sichtbarkeit des Erhalten-Bereichs. Bereits erhaltene Wünsche zählen auch beim Besitzer und mit eingeschalteter Reservierungshistorie nicht mit.
 
 Änderungen ausschließlich `POST`, JSON (`Content-Type: application/json`) oder Formular. CSRF über `X-CSRF-Token` oder Formularfeld `csrf`, Session-Cookie mitsenden. Token nach Login/Logout erneuern (jede Antwort liefert `csrf`). Keine CORS-Freigabe.
 

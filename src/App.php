@@ -170,7 +170,7 @@ final class App
             foreach ($s['lists'] as $l) {
                 $owner = self::find($s['users'], $l['ownerUserId']);
                 $l['ownerName'] = $owner['name'];
-                $l['wishCount'] = count(array_filter($s['wishes'], fn($w)=>$w['listId']===$l['id'] && self::canViewWish($w,$l,$u['id'])));
+                $l['wishCount'] = count(array_filter($s['wishes'], fn($w)=>$w['listId']===$l['id'] && !($w['isReceived'] ?? false)));
                 if ($l['ownerUserId']===$u['id']) { $l['receivedVisibleToAll']=$l['receivedVisibleToAll'] ?? true; }
                 else { unset($l['receivedVisibleToAll']); }
                 $l['hasManyReservations']=$notices[$l['id']] ?? false;
